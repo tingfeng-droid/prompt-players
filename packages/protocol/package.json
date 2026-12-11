@@ -1,0 +1,12 @@
+{
+  "name": "@dsh-stage/protocol",
+  "version": "0.1.0",
+  "description": "桌面多 Agent 剧场系统前后端共享协议（Protocol v1）",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "schema"],
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

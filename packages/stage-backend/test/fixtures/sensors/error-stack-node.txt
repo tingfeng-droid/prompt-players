@@ -1,0 +1,4 @@
+TypeError: Cannot read properties of undefined (reading 'map')
+    at renderList (C:\zgl\2agent\dsh-desktop-stage\packages\stage-backend\src\sensors\clipboard.ts:128:21)
+    at poll (C:\zgl\2agent\dsh-desktop-stage\packages\stage-backend\src\sensors\clipboard.ts:203:10)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)

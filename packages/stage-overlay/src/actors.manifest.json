@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T11:30:32.147Z",
+  "actors": {
+    "claude": {
+      "idleAction": "idle_saint",
+      "actions": {
+        "highfive": {
+          "file": "actors/claude/highfive.png",
+          "bytes": 38302,
+          "sha256": "f68ebedfe5a2ce22c95b6006cf7c0ab6fbd4bd20f01c57e56e31c0a1e0ccf263",
+          "width": 256,
+          "height": 256
+        },
+        "idle_saint": {
+          "file": "actors/claude/idle_saint.png",
+          "bytes": 37212,
+          "sha256": "4a97330e3ed33fde5cd1d489ef33b0ff10616487eac6e8e91235fd651022bc78",
+          "width": 256,
+          "height": 256
+        },
+        "pray_shield": {
+          "file": "actors/claude/pray_shield.png",
+          "bytes": 37062,
+          "sha256": "77ae1f72aac24dbe134edc55e5856bf046c0037044f6b29d696bb001bcf4a717",
+          "width": 256,
+          "height": 256
+        },
+        "tea_sip": {
+          "file": "actors/claude/tea_sip.png",
+          "bytes": 36538,
+          "sha256": "6879fbbbdb7e5378824242747959264c9f36b639441e704a0e675f475e48e21e",
+          "width": 256,
+          "height": 256
+        }
+      }
+    },
+    "deepseek": {
+      "idleAction": "idle_rice",
+      "actions": {
+        "idle_rice": {
+          "file": "actors/deepseek/idle_rice.png",
+          "bytes": 36687,
+          "sha256": "8dda65bbfff4a21f99ff1e2fde49487a81e9d2a0f95b62a915a40cfc4ca57f89",
+          "width": 256,
+          "height": 256
+        },
+        "peek": {
+          "file": "actors/deepseek/peek.png",
+          "bytes": 37584,
+          "sha256": "392b4fef404455c0d9017977915ac777beaebeb793d8742a2460e09931ed6ebe",
+          "width": 256,
+          "height": 256
+        },
+        "rice_alert": {
+          "file": "actors/deepseek/rice_alert.png",
+          "bytes": 36473,
+          "sha256": "c06239a9bc9a37984e1347a1baa8872c3596f1c9589e609606530f93fd8d188e",
+          "width": 256,
+          "height": 256
+        },
+        "swallow_gulp": {
+          "file": "actors/deepseek/swallow_gulp.png",
+          "bytes": 37425,
+          "sha256": "45a2f126ddbcc398b84ae65840124a8add5a04066bb263f2e1fc1cb2ded1a836",
+          "width": 256,
+          "height": 256
+        },
+        "wave_bye": {
+          "file": "actors/deepseek/wave_bye.png",
+          "bytes": 37035,
+          "sha256": "842bec6cf4aebbeb96f88dd08453f70e3a896e0d5609abdf142339d92e348730",
+          "width": 256,
+          "height": 256
+        }
+      }
+    },
+    "gemini": {
+      "idleAction": "idle_excited",
+      "actions": {
+        "idle_excited": {
+          "file": "actors/gemini/idle_excited.png",
+          "bytes": 47736,
+          "sha256": "45ae4358a94dd2dd5cf80a130501abd63e6856b2f5fcf70354789bbb6804491c",
+          "width": 256,
+          "height": 256
+        },
+        "swallow_gulp": {
+          "file": "actors/gemini/swallow_gulp.png",
+          "bytes": 46818,
+          "sha256": "4ad3be1d1154b008678bdf3e3b509caa6eddcf95941d9ccd8acd389bd4b8f45a",
+          "width": 256,
+          "height": 256
+        },
+        "tail_wag_cheer": {
+          "file": "actors/gemini/tail_wag_cheer.png",
+          "bytes": 47905,
+          "sha256": "ed453e2ec2136b7c24d37f65a3faba72323395cdec47bc034f91ec13e6880909",
+          "width": 256,
+          "height": 256
+        }
+      }
+    },
+    "gpt": {
+      "idleAction": "idle_clipboard",
+      "actions": {
+        "clipboard_calm": {
+          "file": "actors/gpt/clipboard_calm.png",
+          "bytes": 35696,
+          "sha256": "3b9a1d4de76b9a93fd35440ce8e7a9ed846d06a53cf4ec0fb018d124361511c0",
+          "width": 256,
+          "height": 256
+        },
+        "clipboard_compare": {
+          "file": "actors/gpt/clipboard_compare.png",
+          "bytes": 35866,
+          "sha256": "4a2f3d8b11c91824418746c14ee984f2594508b289fa24394bfe21d9a1a4c7d8",
+          "width": 256,
+          "height": 256
+        },
+        "idle_clipboard": {
+          "file": "actors/gpt/idle_clipboard.png",
+          "bytes": 36050,
+          "sha256": "1caebe01ecf27e9aef15455e940992f1ca2f573f0f1452af7db152fd268fc52e",
+          "width": 256,
+          "height": 256
+        }
+      }
+    },
+    "grok": {
+      "idleAction": "bluff_axe",
+      "actions": {
+        "axe_smirk": {
+          "file": "actors/grok/axe_smirk.png",
+          "bytes": 49463,
+          "sha256": "b11afdd9e83b167b1eeb97c4258aa4f507bc9097595d7cd4d60b4d4c2e3bc30f",
+          "width": 256,
+          "height": 256
+        },
+        "bluff_axe": {
+          "file": "actors/grok/bluff_axe.png",
+          "bytes": 48297,
+          "sha256": "95d1062660de5bc9b37f07ff1e4b63b0c55167ef66b4e57bf069f8d7bde3f37e",
+          "width": 256,
+          "height": 256
+        },
+        "retreat": {
+          "file": "actors/grok/retreat.png",
+          "bytes": 50819,
+          "sha256": "2559a83e6ecc189d4c43551d701ae8bcb98f814ee17847a13191ad61403ce05c",
+          "width": 256,
+          "height": 256
+        },
+        "sign_mock": {
+          "file": "actors/grok/sign_mock.png",
+          "bytes": 48058,
+          "sha256": "34993094ef1db7c55e3f07ae19e524cc566680fa0a794789b0c2ae99f30e002d",
+          "width": 256,
+          "height": 256
+        },
+        "stick_tongue": {
+          "file": "actors/grok/stick_tongue.png",
+          "bytes": 48388,
+          "sha256": "abe08a40d99c93ac5d6cdacf73fc7ae3934648252df5e4c1686ea24b122a5bed",
+          "width": 256,
+          "height": 256
+        }
+      }
+    },
+    "qwen": {
+      "idleAction": "idle_fan",
+      "actions": {
+        "fan_giggle": {
+          "file": "actors/qwen/fan_giggle.png",
+          "bytes": 38078,
+          "sha256": "aa8bc43ba091a2bf1a66fe7454025b077a65ca3a4b29ae806f868930b4ef97cb",
+          "width": 256,
+          "height": 256
+        },
+        "fan_nag": {
+          "file": "actors/qwen/fan_nag.png",
+          "bytes": 38748,
+          "sha256": "8f7da00073529deb24a2a224b9172eb546e851c41685fa16cf1d017b5da2b4aa",
+          "width": 256,
+          "height": 256
+        },
+        "idle_fan": {
+          "file": "actors/qwen/idle_fan.png",
+          "bytes": 37700,
+          "sha256": "bd47a4a94cf171e9fd3b90bb4be793a24b1241a94ce15c8201257749173ee713",
+          "width": 256,
+          "height": 256
+        }
+      }
+    }
+  },
+  "unknownActors": [],
+  "unknownActions": [],
+  "unknownActorDetails": [],
+  "unknownActionDetails": []
+}

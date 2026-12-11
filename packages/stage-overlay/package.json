@@ -1,0 +1,24 @@
+{
+  "name": "@dsh-stage/stage-overlay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tauri v2 透明桌面舞台：窗口层 + 角色素材加载（时间轴播放器由前端另行实现，不在本包）",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b ../protocol && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "gen:actors": "node scripts/gen-actors-manifest.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@dsh-stage/protocol": "*",
+    "@tauri-apps/api": "^2.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "vite": "^8.4.2"
+  }
+}

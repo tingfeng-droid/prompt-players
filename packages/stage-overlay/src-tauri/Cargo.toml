@@ -1,0 +1,44 @@
+# DSH 剧场舞台 — Tauri v2 窗口层（第二轮任务五）
+#
+# 重要：本机（Windows，Node v22.23.2）**没有 rustc/cargo**，本文件只写代码、
+# 未执行 cargo fetch/build，依赖版本以 `cargo add` 解析为准。
+# 全局快捷键走独立插件 tauri-plugin-global-shortcut（JS 侧不新增 npm 包，
+# 直接用 @tauri-apps/api/core 的 invoke + Channel 调其 IPC，见 src/window/tauri-hotkey.ts）。
+# 托盘由 JS 侧 TrayIcon.new 创建，Rust 侧需要 tauri 的 tray-icon feature。
+
+[package]
+name = "dsh-stage-overlay"
+version = "0.1.0"
+description = "DSH desktop multi-agent stage — transparent click-through overlay window"
+authors = ["dsh-desktop-stage"]
+edition = "2021"
+default-run = "dsh-stage-overlay"
+
+[lib]
+# 与 src/lib.rs 的 `pub fn run()` 对应；main.rs 调用 dsh_stage_overlay_lib::run()。
+name = "dsh_stage_overlay_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+# Tauri 用 custom-protocol 区分开发/生产：不带这个 feature 时 tauri 走 dev 模式，
+# 会去加载 build.devUrl（http://127.0.0.1:1420），脱离 vite 就打不开页面。
+# `npm run tauri build` 会自动启用；直接 cargo 构建必须显式带上：
+#   cargo build --release --features custom-protocol
+custom-protocol = ["tauri/custom-protocol"]
+
+[dependencies]
+# tray-icon：JS 侧 @tauri-apps/api/tray 的 TrayIcon 需要；
+# image-png/image-ico：defaultWindowIcon() 与托盘图标解码需要。
+tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico"] }
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+# 透明置顶 overlay 体积优先；不做 LTO 以避免本机无 Rust 时的额外编译负担（可按需调整）。
+panic = "abort"
+codegen-units = 16
+lto = false

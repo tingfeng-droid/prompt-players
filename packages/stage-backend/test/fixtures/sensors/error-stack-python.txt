@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "D:\work\shop\daily_report.py", line 42, in build_summary
+    rows = load_rows(date)
+  File "D:\work\shop\loader.py", line 17, in load_rows
+    raise ValueError("门店编号不能为空")
+ValueError: 门店编号不能为空

@@ -1,0 +1,8 @@
+# dsh bundle patch：把本包注册为一个 Host 插件行。
+# 语法依据 asar 内官方模板：
+#   dsh/node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/templates/decoration/cordis.patch.yml
+# 安装方式见仓库 docs/DSH-PLUGIN.md（本仓库不执行安装）。
+- insert:
+    - id: dsh-stage-bridge
+      name: '@dsh-stage/dsh-plugin-stage'
+      config: {}

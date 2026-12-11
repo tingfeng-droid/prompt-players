@@ -1,0 +1,22 @@
+{
+  "name": "@dsh-stage/stage-backend",
+  "version": "0.1.0",
+  "description": "桌面多 Agent 剧场系统后端：独立进程（本地 WebSocket + 传感器 + 导演引擎 + 剧本模板）",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "bin": {
+    "stage-backend": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/index.js",
+    "start:demo": "node dist/index.js --demo"
+  },
+  "dependencies": {
+    "@dsh-stage/protocol": "*",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.13"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "DSH 剧场舞台窗口层：透明置顶 + 点击穿透 + 托盘 + 全局清场热键。core:default 已含 window getter、menu/tray/app default；这里显式补 window 写操作与 global-shortcut 插件权限。",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+
+    "core:window:allow-set-ignore-cursor-events",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-is-always-on-top",
+    "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-close",
+
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
+    "global-shortcut:allow-is-registered"
+  ]
+}

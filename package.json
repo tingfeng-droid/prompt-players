@@ -1,0 +1,34 @@
+{
+  "name": "dsh-desktop-stage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "桌面多 Agent 剧场系统（Desktop Multi-Agent Stage）— 后端独立进程 + 共享协议",
+  "license": "MIT",
+  "workspaces": [
+    "packages/protocol",
+    "packages/stage-backend",
+    "packages/dsh-plugin-stage",
+    "packages/stage-overlay"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b packages/protocol packages/stage-backend",
+    "build:protocol": "tsc -b packages/protocol",
+    "build:backend": "tsc -b packages/stage-backend",
+    "clean": "tsc -b --clean packages/protocol packages/stage-backend",
+    "typecheck": "tsc -b packages/protocol packages/stage-backend --pretty false",
+    "test": "vitest run",
+    "start": "node packages/stage-backend/dist/index.js",
+    "start:demo": "node packages/stage-backend/dist/index.js --demo",
+    "overlay:dev": "npm run dev -w @dsh-stage/stage-overlay",
+    "overlay:build": "npm run tauri -w @dsh-stage/stage-overlay -- build --no-bundle"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
+    "typescript": "~5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

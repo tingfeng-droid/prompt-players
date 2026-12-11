@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dsh-desktop-stage/protocol/v1.schema.json",
+  "title": "Desktop Multi-Agent Stage — Protocol v1",
+  "description": "前后端与 dsh 薄插件共用的 wire 消息 JSON Schema。运行时校验以 packages/protocol/src/guards.ts 为准，本文件用于文档与外部工具。",
+  "oneOf": [
+    { "$ref": "#/$defs/PlayScriptMessage" },
+    { "$ref": "#/$defs/HelloMessage" },
+    { "$ref": "#/$defs/SettingsMessage" },
+    { "$ref": "#/$defs/StageEventMessage" },
+    { "$ref": "#/$defs/BridgeHelloMessage" },
+    { "$ref": "#/$defs/BridgeResumeMessage" },
+    { "$ref": "#/$defs/FactEventMessage" }
+  ],
+  "$defs": {
+    "ActorId": {
+      "type": "string",
+      "enum": ["deepseek", "claude", "gpt", "gemini", "qwen", "grok"]
+    },
+    "StageMode": {
+      "type": "string",
+      "enum": ["solo_idle", "solo_probe", "duo_silent", "subagent_huddle", "group_debate"]
+    },
+    "TimelineBeat": {
+      "type": "object",
+      "required": ["atMs", "actor", "slot", "action", "durationMs"],
+      "properties": {
+        "atMs": { "type": "number" },
+        "actor": { "$ref": "#/$defs/ActorId" },
+        "slot": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "action": { "type": "string", "minLength": 1 },
+        "bubble": { "type": "string" },
+        "isBluff": { "type": "boolean" },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "interruptible": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "QuickAction": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "style": { "type": "string", "enum": ["primary", "default", "danger"] }
+      },
+      "additionalProperties": false
+    },
+    "PlayScriptMessage": {
+      "type": "object",
+      "required": ["type", "scriptId", "mode", "priority", "autoDismissMs", "cast", "timeline"],
+      "properties": {
+        "type": { "const": "PLAY_SCRIPT" },
+        "scriptId": { "type": "string", "minLength": 1 },
+        "mode": { "$ref": "#/$defs/StageMode" },
+        "priority": { "type": "string", "enum": ["low", "normal", "high"] },
+        "autoDismissMs": { "type": "number", "minimum": 0 },
+        "cast": { "type": "array", "items": { "$ref": "#/$defs/ActorId" } },
+        "timeline": { "type": "array", "items": { "$ref": "#/$defs/TimelineBeat" } },
+        "quickActions": { "type": "array", "items": { "$ref": "#/$defs/QuickAction" } },
+        "contextRef": { "type": "string" },
+        "preempt": { "type": "string", "enum": ["replace", "queue"] }
+      },
+      "additionalProperties": false
+    },
+    "StageSettings": {
+      "type": "object",
+      "required": ["alwaysOnTop", "edgeAutoHide", "silentMotionOnly", "chatterLevel", "clipboardWatch"],
+      "properties": {
+        "alwaysOnTop": { "type": "boolean" },
+        "edgeAutoHide": { "type": "boolean" },
+        "silentMotionOnly": { "type": "boolean" },
+        "chatterLevel": { "type": "string", "enum": ["quiet", "balanced", "lively"] },
+        "clipboardWatch": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "StageEventMessage": {
+      "type": "object",
+      "required": ["type", "event"],
+      "properties": {
+        "type": { "const": "STAGE_EVENT" },
+        "event": {
+          "type": "string",
+          "enum": [
+            "ACTOR_CLICKED",
+            "ACTION_CLICKED",
+            "TEXT_DROPPED",
+            "SCRIPT_DISMISSED",
+            "PANIC_CLEAR",
+            "SETTINGS_CHANGED"
+          ]
+        },
+        "scriptId": { "type": "string" },
+        "actor": { "$ref": "#/$defs/ActorId" },
+        "actionId": { "type": "string" },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "droppedText": { "type": "string" },
+            "userPrompt": { "type": "string" },
+            "settings": { "$ref": "#/$defs/StageSettings" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "BackendCapabilities": {
+      "type": "object",
+      "required": ["stageModes", "actors", "quickActionIds", "actions", "features"],
+      "properties": {
+        "stageModes": { "type": "array", "items": { "$ref": "#/$defs/StageMode" } },
+        "actors": { "type": "array", "items": { "$ref": "#/$defs/ActorId" } },
+        "quickActionIds": { "type": "array", "items": { "type": "string" } },
+        "actions": { "type": "array", "items": { "type": "string" } },
+        "features": {
+          "type": "object",
+          "required": ["eventBackfill", "interruptibleBeats", "factLog"],
+          "properties": {
+            "eventBackfill": { "type": "boolean" },
+            "interruptibleBeats": { "type": "boolean" },
+            "factLog": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "HelloMessage": {
+      "type": "object",
+      "required": ["type", "protocolVersion", "backendVersion", "serverTime", "dshBridge", "sensors", "capabilities"],
+      "properties": {
+        "type": { "const": "HELLO" },
+        "protocolVersion": { "const": 1 },
+        "backendVersion": { "type": "string" },
+        "serverTime": { "type": "number" },
+        "dshBridge": { "type": "string", "enum": ["connected", "absent"] },
+        "sensors": { "type": "array", "items": { "type": "string" } },
+        "capabilities": { "$ref": "#/$defs/BackendCapabilities" }
+      },
+      "additionalProperties": false
+    },
+    "SettingsMessage": {
+      "type": "object",
+      "required": ["type", "settings", "reason"],
+      "properties": {
+        "type": { "const": "SETTINGS" },
+        "settings": { "$ref": "#/$defs/StageSettings" },
+        "reason": { "type": "string", "enum": ["snapshot", "changed"] }
+      },
+      "additionalProperties": false
+    },
+    "BridgeHelloMessage": {
+      "type": "object",
+      "required": ["type", "protocolVersion", "bridgeSessionId", "lastSeq"],
+      "properties": {
+        "type": { "const": "BRIDGE_HELLO" },
+        "protocolVersion": { "const": 1 },
+        "dshVersion": { "type": "string" },
+        "pluginVersion": { "type": "string" },
+        "bridgeSessionId": { "type": "string", "minLength": 1 },
+        "lastSeq": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "BridgeResumeMessage": {
+      "type": "object",
+      "required": ["type", "bridgeSessionId", "fromSeq"],
+      "properties": {
+        "type": { "const": "BRIDGE_RESUME" },
+        "bridgeSessionId": { "type": "string", "minLength": 1 },
+        "fromSeq": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "FactEvent": {
+      "type": "object",
+      "required": ["id", "ts", "source", "kind", "hazard", "summary", "fields"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "ts": { "type": "number" },
+        "source": {
+          "type": "string",
+          "enum": ["dsh", "clipboard", "window", "app-watcher", "user", "demo"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "TASK_STARTED",
+            "CLUE_OR_ERROR",
+            "RETRY_PIVOT",
+            "TASK_COMPLETED",
+            "CLIPBOARD_ERROR_STACK",
+            "CLIPBOARD_LONG_CONTENT",
+            "CLIPBOARD_DECISION_DILEMMA",
+            "WINDOW_SCENE_CHANGED",
+            "LATE_NIGHT_ACTIVE",
+            "APP_UNREAD_CHANGED",
+            "USER_INTERACTION"
+          ]
+        },
+        "hazard": { "type": "string", "enum": ["none", "elevated", "critical"] },
+        "summary": { "type": "string" },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "module": { "type": "string" },
+            "file": { "type": "string" },
+            "line": { "type": "number" },
+            "errorType": { "type": "string" },
+            "message": { "type": "string" },
+            "filesChanged": { "type": "number" },
+            "testsPassed": { "type": "number" },
+            "testsTotal": { "type": "number" },
+            "attempt": { "type": "number" },
+            "newApproach": { "type": "string" },
+            "agentRole": { "type": "string", "enum": ["main", "subagent"] },
+            "agentName": { "type": "string" },
+            "charCount": { "type": "number" },
+            "url": { "type": "string" },
+            "dilemma": {
+              "type": "array",
+              "items": { "type": "string" },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "appName": { "type": "string" },
+            "windowTitle": { "type": "string" },
+            "scene": {
+              "type": "string",
+              "enum": ["writing", "coding", "browser", "meeting_or_fullscreen", "desktop"]
+            },
+            "unreadCount": { "type": "number" },
+            "localHour": { "type": "number" },
+            "idleMinutes": { "type": "number" },
+            "actor": { "$ref": "#/$defs/ActorId" },
+            "actionId": { "type": "string" },
+            "droppedText": { "type": "string" },
+            "userPrompt": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "contextRef": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "FactEventMessage": {
+      "type": "object",
+      "required": ["type", "fact", "seq", "bridgeSessionId"],
+      "properties": {
+        "type": { "const": "FACT_EVENT" },
+        "fact": { "$ref": "#/$defs/FactEvent" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "bridgeSessionId": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

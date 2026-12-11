@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Desktop Stage dsh bridge",
+    "description": "Forwards dsh main/subagent milestones (started, error/clue, retry, completed) to the local Desktop Multi-Agent Stage backend over WebSocket (127.0.0.1:17890). Read-only event forwarding, no LLM calls; reconnects with backoff when the backend is absent."
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.env
+*.log
+coverage/
+.vitest/
+
+# Rust 编译产物（src-tauri/target，本机 6.2 GB）
+target/
+*.exe
+*.pdb
+*.rlib
+*.d
+
