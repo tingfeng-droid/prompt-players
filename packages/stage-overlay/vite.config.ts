@@ -42,7 +42,10 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const STAGE3D_ASSET_FILES: ReadonlySet<string> = new Set(
   Object.values(ACTOR3D_ASSETS)
     .filter((asset) => asset.ready)
-    .map((asset) => asset.file.replace(/^models\//, '')),
+    .flatMap((asset) => [
+      asset.file.replace(/^models\//, ''),
+      ...(asset.props ?? []).map((prop) => prop.file.replace(/^models\//, '')),
+    ]),
 );
 
 /**

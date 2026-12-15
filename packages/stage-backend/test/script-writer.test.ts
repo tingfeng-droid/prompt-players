@@ -220,10 +220,16 @@ describe('模式行为', () => {
     expect(s.timeline[0].bubble).toBeUndefined();
   });
 
-  it('solo_idle 换班：claude highfive + deepseek wave_bye', () => {
+  it('solo_idle 显式换班：claude highfive + deepseek wave_bye', () => {
     const s = writer.write(baseInput({ mode: 'solo_idle', cast: ['claude', 'deepseek'], handoff: true }));
     expect(s.timeline.some((b) => b.actor === 'claude' && b.action === 'highfive')).toBe(true);
     expect(s.timeline.some((b) => b.actor === 'deepseek' && b.action === 'wave_bye')).toBe(true);
+  });
+
+  it('普通空闲随机到 claude/deepseek 时不重复固定换班剧本', () => {
+    const s = writer.write(baseInput({ mode: 'solo_idle', cast: ['claude', 'deepseek'] }));
+    expect(s.timeline.some((b) => b.action === 'highfive' || b.action === 'wave_bye')).toBe(false);
+    expect(s.timeline.some((b) => b.bubble?.includes('换班啦'))).toBe(false);
   });
 
   it('TEXT_DROPPED：gemini/deepseek swallow_gulp 且带 feed_archive 按钮', () => {

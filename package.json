@@ -23,7 +23,8 @@
     "start": "node packages/stage-backend/dist/index.js",
     "start:demo": "node packages/stage-backend/dist/index.js --demo",
     "overlay:dev": "npm run dev -w @dsh-stage/stage-overlay",
-    "overlay:build": "npm run tauri -w @dsh-stage/stage-overlay -- build --no-bundle"
+    "overlay:build": "npm run tauri -w @dsh-stage/stage-overlay -- build --no-bundle",
+    "package:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-portable.ps1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

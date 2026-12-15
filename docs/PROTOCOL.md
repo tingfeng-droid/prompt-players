@@ -95,8 +95,8 @@ npm start:demo         # 等价于 npm start -- --demo，注入 8 条固定假�
 |---|---|---|---|
 | `HELLO` | 后端 → 前端 | 握手信息：协议版本、后端版本、时间、dsh 桥接状态、启用的传感器 | `additions.ts` |
 | `SETTINGS` | 后端 → 前端 | 设置快照（`reason=snapshot`）或变更广播（`reason=changed`） | `additions.ts` |
-| `PLAY_SCRIPT` | 后端 → 前端 | 一条完整剧本（角色 + 时间轴 + 快捷按钮） | `types.ts` |
-| `STAGE_EVENT` | 前端 → 后端 | 用户交互回传（6 种 `event`，见 §4.6） | `types.ts` |
+| `PLAY_SCRIPT` | 后端 → 前端 | 一条完整剧本（角色 + 时间轴 + 快捷按钮），窗口自动换班时可带 `nextResident` | `types.ts` |
+| `STAGE_EVENT` | 前端 → 后端 | 用户交互、设置与常驻角色同步事件（见 §4.6） | `types.ts` |
 | `BRIDGE_HELLO` | dsh 插件 → 后端 | 桥接握手（带 `bridgeSessionId` / `lastSeq`），**前端不发、也不会收到** | `additions.ts` |
 | `FACT_EVENT` | dsh 插件 → 后端 | dsh 里程碑事实（带 `seq` / `bridgeSessionId`），**前端不发、也不会收到** | `additions.ts` / `facts.ts` |
 | `BRIDGE_RESUME` | 后端 → dsh 插件 | 桥接握手应答：告诉插件从哪个 `seq` 开始重放，**只发给桥接连接，前端不会收到** | `additions.ts` |
@@ -208,6 +208,7 @@ npm start:demo         # 等价于 npm start -- --demo，注入 8 条固定假�
 | `timeline` | `TimelineBeat[]` | 是 | 时间轴拍子，按 `atMs` 升序；前端按 `atMs` 调度动作与气泡 |
 | `quickActions` | `QuickAction[]` | 否 | 该剧本附带的快捷按钮；缺省/空数组表示没有按钮。当前后端只会在部分剧本上附带（见 §5.3） |
 | `contextRef` | `string` | 否 | 关联事实 id（`FactEvent.id`，格式 `fact_<uuid>`），用于溯源；用户交互产生的剧本也会带一个 `fact_<uuid>` 形式的内部引用 |
+| `nextResident` | `ActorId` | 否 | 仅窗口自动换班剧本携带：前端在本场后把常驻角色切换为该角色。普通剧本缺省该字段，其 `cast`/`timeline` 演员不得顶替用户锁定的常驻角色 |
 
 `ActorId` 取值（`types.ts`）：`"deepseek"`、`"claude"`、`"gpt"`、`"gemini"`、`"qwen"`、`"grok"`。
 
@@ -255,6 +256,7 @@ npm start:demo         # 等价于 npm start -- --demo，注入 8 条固定假�
 | `SCRIPT_DISMISSED` | 无（可带 `scriptId`） | 后端当前**不产出任何剧本**（返回 `null`），仅作为通知；前端自行做退场动画即可 |
 | `PANIC_CLEAR` | 无 | 一键清场：后端进入 **60 分钟免打扰（DND）**，返回 `null`、**不广播任何消息**；前端必须自行清空舞台（见 §9） |
 | `SETTINGS_CHANGED` | `payload.settings`（**完整 5 字段** `StageSettings`） | 校验通过后整体替换存储、原子写盘，并向所有前端广播 `SETTINGS(reason="changed")`；校验失败整条忽略（见 §7.3） |
+| `RESIDENT_CHANGED` | `actor`；`payload.locked: boolean` | 前端同步当前常驻角色和模式。`locked=true` 表示用户手动选择，后端不因窗口分类自动换班；`locked=false` 表示允许窗口自动换班。后端只更新导演状态，不回发应答 |
 
 > 所有 `STAGE_EVENT` 都**没有同步应答消息**：后端可能因此广播一条 `PLAY_SCRIPT`（发送方也会收到），也可能什么都不发（`null`）。前端不要等待 ack，按「发出即乐观更新 + 等待广播剧本」处理。
 

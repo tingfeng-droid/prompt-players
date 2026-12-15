@@ -357,10 +357,9 @@ export function buildTimeline(input: ScriptWriteInput): BuiltTimeline {
   } else if (input.mode === 'subagent_huddle') {
     specs = buildHuddle(input, view);
   } else {
-    const isHandoff =
-      input.handoff === true ||
-      (input.mode === 'solo_idle' && input.cast.includes('claude') && input.cast.includes('deepseek'));
-    specs = isHandoff ? buildHandoff() : buildIdle(input, view);
+    // 只有窗口换班等调用方显式标记 handoff 时才播固定“换班”短剧本。
+    // 普通空闲随机阵容也可能同时抽到 claude/deepseek，不能因此反复念同一句换班台词。
+    specs = input.handoff === true ? buildHandoff() : buildIdle(input, view);
   }
 
   // 静音模式：所有拍子不带 bubble（动作照常）。

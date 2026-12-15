@@ -216,6 +216,7 @@ describe('director 模式 A 窗口换班', () => {
     const writing = director.handleFact(windowFact('writing'));
     expect(writing).not.toBeNull();
     expect(writing?.mode).toBe('solo_idle');
+    expect(writing?.nextResident).toBe('claude');
     expect(writing?.timeline.some((b) => b.actor === 'claude' && b.action === 'highfive')).toBe(true);
     expect(writing?.timeline.some((b) => b.actor === 'deepseek' && b.action === 'wave_bye')).toBe(true);
     expect(director.snapshot().resident).toBe('claude');
@@ -248,6 +249,43 @@ describe('director 模式 A 窗口换班', () => {
     expect(s?.mode).toBe('duo_silent');
     expect(s?.priority).toBe('low');
     expect(s!.timeline.every((b) => b.bubble === undefined)).toBe(true);
+  });
+
+  it('前端手动锁定 qwen 后，窗口换班不覆盖且自动任务剧本补 qwen 上场', () => {
+    const { director } = setupDirector();
+
+    const event = director.handleStageEvent(
+      stageEvent('RESIDENT_CHANGED', { actor: 'qwen', payload: { locked: true } }),
+    );
+    expect(event).toBeNull();
+    expect(director.snapshot()).toMatchObject({ resident: 'qwen', residentLocked: true });
+
+    // 即使前台切到 coding，也不再生成 claude/deepseek 换班。
+    expect(director.handleFact(windowFact('coding'))).toBeNull();
+    expect(director.snapshot().resident).toBe('qwen');
+
+    const task = makeFact({
+      source: 'dsh',
+      kind: 'TASK_COMPLETED',
+      fields: { module: 'resident-lock-test' },
+    });
+    const script = director.handleFact(task);
+    expect(script).not.toBeNull();
+    expect(script?.cast).toEqual(['qwen', 'claude']);
+    expect(script?.timeline.some((b) => b.actor === 'qwen')).toBe(true);
+  });
+
+  it('未锁定的前端状态同步只改 resident，不关闭窗口自动换班', () => {
+    const { director } = setupDirector();
+    director.handleStageEvent(
+      stageEvent('RESIDENT_CHANGED', { actor: 'qwen', payload: { locked: false } }),
+    );
+    expect(director.snapshot().residentLocked).toBe(false);
+
+    const writing = director.handleFact(windowFact('writing'));
+    expect(writing).not.toBeNull();
+    expect(writing?.nextResident).toBe('claude');
+    expect(director.snapshot()).toMatchObject({ resident: 'claude', residentLocked: false });
   });
 });
 

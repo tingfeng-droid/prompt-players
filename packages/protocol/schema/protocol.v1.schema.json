@@ -59,6 +59,7 @@
         "timeline": { "type": "array", "items": { "$ref": "#/$defs/TimelineBeat" } },
         "quickActions": { "type": "array", "items": { "$ref": "#/$defs/QuickAction" } },
         "contextRef": { "type": "string" },
+        "nextResident": { "$ref": "#/$defs/ActorId" },
         "preempt": { "type": "string", "enum": ["replace", "queue"] }
       },
       "additionalProperties": false
@@ -88,7 +89,9 @@
             "TEXT_DROPPED",
             "SCRIPT_DISMISSED",
             "PANIC_CLEAR",
-            "SETTINGS_CHANGED"
+            "SETTINGS_CHANGED",
+            "RESIDENT_CHANGED",
+            "STAGE_DIAG"
           ]
         },
         "scriptId": { "type": "string" },
@@ -99,7 +102,10 @@
           "properties": {
             "droppedText": { "type": "string" },
             "userPrompt": { "type": "string" },
-            "settings": { "$ref": "#/$defs/StageSettings" }
+            "settings": { "$ref": "#/$defs/StageSettings" },
+            "reason": { "type": "string", "enum": ["timeout", "user", "replaced", "panic"] },
+            "locked": { "type": "boolean" },
+            "diag": { "type": "object" }
           },
           "additionalProperties": false
         }

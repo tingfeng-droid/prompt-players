@@ -102,6 +102,7 @@ export function isPlayScriptMessage(v: unknown): v is PlayScriptMessage {
   if (!Array.isArray(v.timeline) || !v.timeline.every(isTimelineBeat)) return false;
   if (v.quickActions !== undefined && (!Array.isArray(v.quickActions) || !v.quickActions.every(isQuickAction))) return false;
   if (v.contextRef !== undefined && typeof v.contextRef !== 'string') return false;
+  if (v.nextResident !== undefined && !isActorId(v.nextResident)) return false;
   if (v.preempt !== undefined && !isOneOf(v.preempt, ['replace', 'queue'] as const)) return false;
   return true;
 }
@@ -121,6 +122,7 @@ export function isStageEventMessage(v: unknown): v is StageEventMessage {
     if (p.droppedText !== undefined && typeof p.droppedText !== 'string') return false;
     if (p.userPrompt !== undefined && typeof p.userPrompt !== 'string') return false;
     if (p.settings !== undefined && !isStageSettings(p.settings)) return false;
+    if (p.locked !== undefined && typeof p.locked !== 'boolean') return false;
     if (
       p.reason !== undefined &&
       !isOneOf(p.reason, ['timeout', 'user', 'replaced', 'panic'] as const)

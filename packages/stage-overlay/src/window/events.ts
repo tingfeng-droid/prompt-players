@@ -39,3 +39,13 @@ export function buildActorClicked(actor: ActorId, scriptId?: string): StageEvent
     ...(scriptId ? { scriptId } : {}),
   };
 }
+
+/** 构造 RESIDENT_CHANGED；locked=true 表示这是用户手动选择，后端不要自动换班覆盖。 */
+export function buildResidentChanged(actor: ActorId, locked: boolean): StageEventMessage {
+  return {
+    type: 'STAGE_EVENT',
+    event: 'RESIDENT_CHANGED',
+    actor,
+    payload: { locked },
+  };
+}

@@ -62,8 +62,10 @@ export interface DirectorSnapshot {
   droppedByDnd: number;
   /** 命中禁演红线的次数。 */
   redLineHits: number;
-  /** 当前常驻角色（模式 A 的换班结果）。 */
-  resident: 'deepseek' | 'claude';
+  /** 当前常驻角色；可能来自窗口自动换班，也可能来自前端手动同步。 */
+  resident: ActorId;
+  /** 是否被用户手动锁定；锁定后窗口场景不再自动改常驻。 */
+  residentLocked: boolean;
 }
 
 export interface Director {
@@ -97,7 +99,7 @@ interface Plan {
   /** TEXT_DROPPED 吞食动作。 */
   drop?: boolean;
   /** 窗口换班后要写入的新常驻角色。 */
-  newResident?: 'deepseek' | 'claude';
+  newResident?: ActorId;
 }
 
 interface PendingScript {
@@ -125,7 +127,8 @@ export function createDirector(deps: DirectorDeps): Director {
   // chatter 倍率实时读取当前设置（applySettings 会替换 settings 对象）。
   const gate: CooldownGate = createCooldownGate(undefined, () => settings.chatterLevel);
 
-  let resident: 'deepseek' | 'claude' = 'deepseek';
+  let resident: ActorId = 'deepseek';
+  let residentLocked = false;
   const dedup = new Map<string, number>();
   const pending = new Map<string, PendingScript>();
 
@@ -150,6 +153,8 @@ export function createDirector(deps: DirectorDeps): Director {
 
     // 模式 A：窗口场景 → 常驻换班（writing/coding=claude，其余=deepseek）。
     if (kind === 'WINDOW_SCENE_CHANGED') {
+      // 用户已手动锁定常驻角色时，窗口分类只作为后台上下文，不演“换班”、不改常驻。
+      if (residentLocked) return null;
       // 长时间无键鼠输入（>=45 分钟）视为轻度间隙，走双人无声陪伴（后端定义的启发式）。
       if (typeof f.idleMinutes === 'number' && f.idleMinutes >= 45) {
         return {
@@ -159,7 +164,7 @@ export function createDirector(deps: DirectorDeps): Director {
           dedupKey: `${source}:idle:${f.scene ?? 'none'}`,
         };
       }
-      const target: 'claude' | 'deepseek' =
+      const target: ActorId =
         f.scene === 'writing' || f.scene === 'coding' ? 'claude' : 'deepseek';
       if (target === resident) return null; // 常驻没变，不重复演出
       return {
@@ -289,6 +294,19 @@ export function createDirector(deps: DirectorDeps): Director {
     };
   }
 
+  /**
+   * 用户手动锁定常驻角色后，自动事实小剧场尽量让他/她在场。
+   *
+   * 全员圆桌已经满员时不重复塞；其余固定阵容最多 5 人，加常驻后也不超过协议的 6 个槽位。
+   * 用户主动点击/按钮走 handleStageEvent，不经过这里，避免改变明确指定的客串阵容。
+   */
+  function withLockedResident(plan: Plan | null): Plan | null {
+    if (!plan || !residentLocked) return plan;
+    if (plan.mode === 'group_debate') return plan;
+    if (plan.cast.includes(resident) || plan.cast.length >= ALL_ACTORS.length) return plan;
+    return { ...plan, cast: [resident, ...plan.cast] };
+  }
+
   // ───────────────────────── 产出 ─────────────────────────
 
   function produce(
@@ -366,9 +384,9 @@ export function createDirector(deps: DirectorDeps): Director {
     const critical = isRedLine(fact);
     if (critical) stats.redLineHits += 1;
 
-    // 2) 路由。
-    const base = planFact(fact);
-    const plan = critical ? criticalPlan(fact, base) : base;
+    // 2) 路由。手动锁定的常驻角色会被补进自动小剧场阵容。
+    const base = withLockedResident(planFact(fact));
+    const plan = critical ? withLockedResident(criticalPlan(fact, base)) : base;
     if (!plan) return null;
 
     // 3) 主动冷却（红线告警绕过主动冷却；DND 已在上面拦截）。
@@ -408,6 +426,9 @@ export function createDirector(deps: DirectorDeps): Director {
 
     const bluffAllowed = !critical;
     const script = produce(fact, plan.mode, plan.cast, bluffAllowed, now, { handoff: plan.handoff });
+    // 只有窗口自动换班明确给出 newResident 时，才允许前端在本场后切换常驻。
+    // 普通剧本的 cast[0] 只是本场演员，不能再静默改写 resident。
+    if (script && plan.newResident) script.nextResident = plan.newResident;
     if (script && plan.gate && !critical) gate.commit(plan.gate, plan.eventKey ?? fact.kind, now);
     return script;
   }
@@ -504,6 +525,15 @@ export function createDirector(deps: DirectorDeps): Director {
         }
         return null;
       }
+      case 'RESIDENT_CHANGED': {
+        if (msg.actor && ACTOR_IDS.includes(msg.actor)) {
+          resident = msg.actor;
+          residentLocked = msg.payload?.locked === true;
+        } else {
+          log.warn('director: RESIDENT_CHANGED 缺少合法 actor，忽略');
+        }
+        return null;
+      }
       case 'SCRIPT_DISMISSED':
         return null;
       // 诊断上报：不是交互，导演不管（server 那边已经落日志了）。
@@ -549,12 +579,14 @@ export function createDirector(deps: DirectorDeps): Director {
       droppedByDnd: stats.droppedByDnd,
       redLineHits: stats.redLineHits,
       resident,
+      residentLocked,
     };
   }
 
   function reset(): void {
     gate.reset();
     resident = 'deepseek';
+    residentLocked = false;
     dedup.clear();
     pending.clear();
     stats.lastScriptAt = null;

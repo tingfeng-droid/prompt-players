@@ -22,6 +22,7 @@ import {
   DEFAULT_AUTO_DISMISS_MS,
   DEFAULT_SLOT_OF,
   DEFAULT_STAGE_SETTINGS,
+  isActorId,
 } from '@dsh-stage/protocol';
 import type {
   ActorId,
@@ -74,6 +75,7 @@ import {
   sortTimelineIndices,
 } from './preempt';
 import { PLAYER_CSS, STYLE_ID } from './styles';
+import { buildResidentChanged } from '../window/events';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyEl = any;
@@ -284,7 +286,9 @@ export function createStagePlayer(
 
   /** 常驻角色：没有剧本时一直站在台上。 */
   let resident: ActorId = 'deepseek';
+  let residentManual = false;
   const RESIDENT_KEY = 'dsh-stage:resident';
+  const RESIDENT_MANUAL_KEY = 'dsh-stage:resident-manual';
   let ctxMenu: ContextMenu | null = null;
   /** 当前该显示哪些角色（剧本期间 = cast，空闲 = [resident]）。 */
   let currentActors: ActorId[] = [];
@@ -407,6 +411,7 @@ export function createStagePlayer(
       if (saved && (Object.keys(DEFAULT_SLOT_OF) as string[]).includes(saved)) {
         resident = saved as ActorId;
       }
+      residentManual = globalThis.localStorage?.getItem(RESIDENT_MANUAL_KEY) === '1';
     } catch {
       /* 隐私模式下读不了，用默认 */
     }
@@ -1711,8 +1716,55 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
     if (action?.url) playActionOnce(actor, action.url, 2400, action.actionId);
   }
 
+  function sendResidentState(): void {
+    if (!hostRef) return;
+    try {
+      hostRef.send(buildResidentChanged(resident, residentManual));
+    } catch (err) {
+      warn('send RESIDENT_CHANGED failed:', err);
+    }
+  }
+
+  function persistManualResident(actor: ActorId): void {
+    resident = actor;
+    residentManual = true;
+    try {
+      globalThis.localStorage?.setItem(RESIDENT_KEY, actor);
+      globalThis.localStorage?.setItem(RESIDENT_MANUAL_KEY, '1');
+    } catch {
+      /* 隐私模式下写不了，忽略 */
+    }
+    sendResidentState();
+  }
+
+  /** 用户在菜单里重新允许“按窗口自动换班”。当前角色先保留，直到下一次窗口场景变化。 */
+  function enableAutoHandoff(): void {
+    residentManual = false;
+    try {
+      globalThis.localStorage?.setItem(RESIDENT_MANUAL_KEY, '0');
+    } catch {
+      /* 隐私模式下写不了，忽略 */
+    }
+    sendResidentState();
+  }
+
+  /** 后端自动换班剧本下发新 resident；这是远端状态，不能再回发事件形成循环。 */
+  function applyRemoteResident(actor: ActorId): void {
+    if (residentManual || !isActorId(actor) || actor === resident) return;
+    resident = actor;
+    try {
+      globalThis.localStorage?.setItem(RESIDENT_KEY, actor);
+      // 不写 '1'：自动换班仍然是自动模式。
+      globalThis.localStorage?.setItem(RESIDENT_MANUAL_KEY, '0');
+    } catch {
+      /* 隐私模式下写不了，忽略 */
+    }
+  }
+
   function switchResident(actor: ActorId): void {
+    // 再次选择当前角色也视为明确锁定，避免后端窗口自动换班继续覆盖用户选择。
     if (actor === resident) {
+      if (actorAvailable(actor)) persistManualResident(actor);
       sayLine(actor);
       return;
     }
@@ -1721,12 +1773,7 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
       warn('switchResident: 该角色当前不可用', actor);
       return;
     }
-    resident = actor;
-    try {
-      globalThis.localStorage?.setItem(RESIDENT_KEY, actor);
-    } catch {
-      /* 隐私模式下写不了，忽略 */
-    }
+    persistManualResident(actor);
     // ⚠️ **换人总是要生效**，哪怕正在演出剧本。
     // 旧写法是 `if (!active)` 才 relayout ⇒ 演出期间点"换个角色"完全没反应
     // （用户实测反馈"切换角色这个按钮没用了"）。
@@ -1874,7 +1921,13 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
       {
         kind: 'drill',
         label: '换个角色',
-        items: () =>
+        items: () => [
+          {
+            kind: 'item' as const,
+            label: `${residentManual ? '　' : '✓'} 自动换班（按窗口）`,
+            onPick: () => enableAutoHandoff(),
+          },
+          { kind: 'sep' as const },
           // ⚠️ 只列**可用**的角色（2026-12-13）。
           //
           // 旧实现列 `allActors()`（全部 6 个），但未交付资产的角色在 3D 模式下
@@ -1883,11 +1936,12 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
           // 6 个选项里 4 个是死选项。
           //
           // 2D 模式下所有角色都有 PNG 帧图，照旧全列。
-          switchableActors().map((item) => ({
+          ...switchableActors().map((item) => ({
             kind: 'item' as const,
-            label: `${item === resident ? '●' : '　'} ${ACTOR_LABEL[item] ?? item}`,
+            label: `${residentManual && item === resident ? '●' : item === resident ? '○' : '　'} ${ACTOR_LABEL[item] ?? item}`,
             onPick: () => switchResident(item),
           })),
+        ],
       },
       { kind: 'item', label: '说句话', onPick: () => sayLine(actor) },
       {
@@ -2500,6 +2554,10 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
     stopActive();
     clearIdle();
 
+    // 窗口自动换班剧本会显式携带 nextResident。普通剧本没有这个字段，
+    // 因而不会再让某个 solo 演员在结束后顶替用户选择的常驻角色。
+    if (script.nextResident) applyRemoteResident(script.nextResident);
+
     /**
      * 上台名单：**按资产交付状态过滤**。
      *
@@ -2516,9 +2574,8 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
     // 保留 rawCast 会让未交付的角色照样上台 ⇒ 又变成灰胶囊。
     const cast = availableCast;
     const solo = cast.length <= 1;
-    if (solo && cast[0]) {
-      resident = cast[0];
-    }
+    // 注意：剧本里的 solo 角色只是本场演员，不能静默改写用户锁定的 resident。
+    // 剧本结束后 enterIdle() 仍回到 resident；要换人只能由菜单显式切换。
     /**
      * 上台名单为空时回落到**当前常驻角色**；但常驻角色自己也可能不可用
      * （3D 下未交付）⇒ 那就找一个可用的顶上，找不到就一个都不上。
@@ -3125,6 +3182,10 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
       return resident;
     },
 
+    syncResident(): void {
+      sendResidentState();
+    },
+
     get3DStatus() {
       if (!stage3d) return [];
       try {
@@ -3251,7 +3312,7 @@ function attachBubbleObserver(actor: ActorId, el: any): void {
 
     setResident(actor: ActorId): void {
       if (!actor) return;
-      resident = actor;
+      persistManualResident(actor);
       if (!active) enterIdle();
     },
 

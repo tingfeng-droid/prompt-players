@@ -48,6 +48,11 @@ export interface PlayScriptMessage {
   quickActions?: QuickAction[];
   contextRef?: string;        // 关联的后台事件快照 ID
   /**
+   * 窗口自动换班剧本专用：本场结束后前端应采用的新常驻角色。
+   * 缺省表示剧本演员只是客串，不得改写当前常驻角色。
+   */
+  nextResident?: ActorId;
+  /**
    * 新增（第二轮）：新剧本到来时如何处理当前剧本。缺省视为 'replace'。
    * - 'replace'：顶掉当前剧本（未播的拍子丢弃；当前拍若 interruptible=false 则等它播完）。
    * - 'queue'：排队，等当前剧本播完再播（被动编排用，避免抢戏）。
@@ -80,6 +85,13 @@ export interface StageEventMessage {
     | 'PANIC_CLEAR'
     | 'SETTINGS_CHANGED'
     /**
+     * 前端当前常驻角色同步/切换。
+     *
+     * 连接建立或后端重启后会先同步一次；用户在菜单里手动切换时带 locked=true，
+     * 后端据此避免窗口场景自动换班覆盖用户选择。
+     */
+    | 'RESIDENT_CHANGED'
+    /**
      * 诊断上报（2026-12-13 新增）。
      *
      * 存在的理由：Tauri 窗口是**透明无边框**的 WebView2 窗口，
@@ -107,6 +119,8 @@ export interface StageEventMessage {
     reason?: 'timeout' | 'user' | 'replaced' | 'panic';
     /** STAGE_DIAG 专用：诊断快照（自由结构，后端只落日志不解释）。 */
     diag?: Record<string, unknown>;
+    /** RESIDENT_CHANGED 专用：是否为用户手动锁定的常驻角色。 */
+    locked?: boolean;
   };
 }
 
@@ -127,6 +141,7 @@ export const STAGE_EVENTS = [
   'SCRIPT_DISMISSED',
   'PANIC_CLEAR',
   'SETTINGS_CHANGED',
+  'RESIDENT_CHANGED',
   'STAGE_DIAG',
 ] as const;
 

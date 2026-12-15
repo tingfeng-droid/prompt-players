@@ -80,6 +80,9 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
       // 为什么走 HELLO 而不是 URL 参数：前端读不到自己的进程环境变量，
       // 而改 URL 要靠 Rust 侧在页面 ready 之前动手 —— 时序不可靠。
       // 后端本来就给前端发 HELLO，这是最稳的通道。
+      // 后端（重新）连接后补发当前常驻角色；手动锁定状态也一起同步。
+      player?.syncResident?.();
+
       if (hello.capabilities?.features?.diag === true) {
         player?.enableDiag?.();
         // 自动巡检验会**主动切角色、主动播动作**（有副作用），所以它和"只上报状态"

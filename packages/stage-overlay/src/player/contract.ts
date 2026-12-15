@@ -144,6 +144,12 @@ export interface StagePlayer {
    * 后者上报会让后端用 solo_probe 把正在演的小剧场顶掉。
    */
   shouldReportClick?(): boolean;
+
+  /**
+   * 把当前常驻角色和手动锁定状态补发给后端。
+   * 窗口层在 HELLO/后端重连后调用，避免后端重启后丢失前端选择。
+   */
+  syncResident?(): void;
 }
 
 /**

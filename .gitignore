@@ -31,6 +31,7 @@ target/
 !/packages/stage-overlay/public/models/axe_prop.glb
 
 /dist-assets/
+/dist-portable/
 /release-assets/
 
 # 2D 运行时 PNG 自 0.2.0 起随仓库跟踪，作为 3D 不可用时的降级素材。
