@@ -2,7 +2,7 @@
 
 最后更新：2026-12-15
 
-运行时实际加载哪些 GLB，以 [`packages/stage-overlay/src/stage3d/manifest.ts`](../packages/stage-overlay/src/stage3d/manifest.ts) 中的 `ACTOR3D_ASSETS` 为准。本文记录 0.2.0 准备打入非商用 Release 素材包的 8 个运行时文件。
+运行时实际加载哪些 GLB，以 [`packages/stage-overlay/src/stage3d/manifest.ts`](../packages/stage-overlay/src/stage3d/manifest.ts) 中的 `ACTOR3D_ASSETS` 为准。本文记录 0.2.0 随 Git 仓库跟踪、并可同步打入非商用 Release 素材包的 8 个运行时文件。
 
 这些模型、道具和角色名称属于非官方二创素材，授权限制见 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)；代码 MIT 不覆盖它们。
 

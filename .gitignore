@@ -18,11 +18,20 @@ target/
 /logs/
 /_setup_logs/
 
-# 3D 模型与 Release 素材打包产物：素材不按代码 MIT 分发
-/packages/stage-overlay/public/models/
+# 3D 历史源文件、中间模型和 Release 打包产物不进入普通 Git。
+# 0.2.0 运行时实际加载的 GLB 是显式例外：新增运行时模型时，需要在这里逐文件放行。
+/packages/stage-overlay/public/models/*
+!/packages/stage-overlay/public/models/claude11_v2.glb
+!/packages/stage-overlay/public/models/ds_v10.glb
+!/packages/stage-overlay/public/models/gpt.glb
+!/packages/stage-overlay/public/models/gem4_v2.glb
+!/packages/stage-overlay/public/models/qwen.glb
+!/packages/stage-overlay/public/models/fan_prop.glb
+!/packages/stage-overlay/public/models/grok_v3.glb
+!/packages/stage-overlay/public/models/axe_prop.glb
+
 /dist-assets/
 /release-assets/
 
-# 2D 角色 PNG 只保留在本地工作区并通过非商用素材包分发，不进入代码 Git。
-# 已用 git rm --cached 停止跟踪；Git 历史提交中的旧文件需在公开推送前另行评估。
-/packages/stage-overlay/src/actors/**/*.png
+# 2D 运行时 PNG 自 0.2.0 起随仓库跟踪，作为 3D 不可用时的降级素材。
+# PSD、源图、参考截图等非运行时文件若后续放入仓库，应另设忽略规则。

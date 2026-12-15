@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T11:30:32.147Z",
+  "generatedAt": "2026-12-15T04:58:58.162Z",
   "actors": {
     "claude": {
       "idleAction": "idle_saint",
@@ -19,17 +19,17 @@
           "width": 256,
           "height": 256
         },
+        "open_eye": {
+          "file": "actors/claude/open_eye.png",
+          "bytes": 38156,
+          "sha256": "969b4db9c23636d5d9e7122edd77da9a508b4edd10f1a535e9e354e6930dcc6b",
+          "width": 256,
+          "height": 256
+        },
         "pray_shield": {
           "file": "actors/claude/pray_shield.png",
           "bytes": 37062,
           "sha256": "77ae1f72aac24dbe134edc55e5856bf046c0037044f6b29d696bb001bcf4a717",
-          "width": 256,
-          "height": 256
-        },
-        "tea_sip": {
-          "file": "actors/claude/tea_sip.png",
-          "bytes": 36538,
-          "sha256": "6879fbbbdb7e5378824242747959264c9f36b639441e704a0e675f475e48e21e",
           "width": 256,
           "height": 256
         },
@@ -39,12 +39,26 @@
           "sha256": "147cd6b726594b938112a2c2858286205d333e054bd71be8f15ac95265048e94",
           "width": 256,
           "height": 256
+        },
+        "tea_sip": {
+          "file": "actors/claude/tea_sip.png",
+          "bytes": 36538,
+          "sha256": "6879fbbbdb7e5378824242747959264c9f36b639441e704a0e675f475e48e21e",
+          "width": 256,
+          "height": 256
         }
       }
     },
     "deepseek": {
       "idleAction": "idle_rice",
       "actions": {
+        "blink": {
+          "file": "actors/deepseek/blink.png",
+          "bytes": 37034,
+          "sha256": "eb53e91c15f3bb2cb04983285ddbfeed20990de82750a20989c084fa4c2691b2",
+          "width": 256,
+          "height": 256
+        },
         "idle_rice": {
           "file": "actors/deepseek/idle_rice.png",
           "bytes": 36687,
@@ -73,17 +87,17 @@
           "width": 256,
           "height": 256
         },
-        "wave_bye": {
-          "file": "actors/deepseek/wave_bye.png",
-          "bytes": 37035,
-          "sha256": "842bec6cf4aebbeb96f88dd08453f70e3a896e0d5609abdf142339d92e348730",
-          "width": 256,
-          "height": 256
-        },
         "talk": {
           "file": "actors/deepseek/talk.png",
           "bytes": 37542,
           "sha256": "e54606bf6dbf43194ff63b523ee5f4c7b517e0b7d207532cf5be0c83a030ff11",
+          "width": 256,
+          "height": 256
+        },
+        "wave_bye": {
+          "file": "actors/deepseek/wave_bye.png",
+          "bytes": 37035,
+          "sha256": "842bec6cf4aebbeb96f88dd08453f70e3a896e0d5609abdf142339d92e348730",
           "width": 256,
           "height": 256
         }
@@ -92,6 +106,13 @@
     "gemini": {
       "idleAction": "idle_excited",
       "actions": {
+        "blink": {
+          "file": "actors/gemini/blink.png",
+          "bytes": 48486,
+          "sha256": "6d49ceb0230760902b7b9e107e3acb4e4e04ce57496eaf817986a5a729d53fb0",
+          "width": 256,
+          "height": 256
+        },
         "idle_excited": {
           "file": "actors/gemini/idle_excited.png",
           "bytes": 47736,
@@ -125,6 +146,13 @@
     "gpt": {
       "idleAction": "idle_clipboard",
       "actions": {
+        "blink": {
+          "file": "actors/gpt/blink.png",
+          "bytes": 35990,
+          "sha256": "d5c27acab3c8d508d66a13ec3de81ace62b7b13e465eb8967da405ddfb6b9d86",
+          "width": 256,
+          "height": 256
+        },
         "clipboard_calm": {
           "file": "actors/gpt/clipboard_calm.png",
           "bytes": 35696,
@@ -146,13 +174,6 @@
           "width": 256,
           "height": 256
         },
-        "blink": {
-          "file": "actors/gpt/blink.png",
-          "bytes": 35990,
-          "sha256": "d5c27acab3c8d508d66a13ec3de81ace62b7b13e465eb8967da405ddfb6b9d86",
-          "width": 256,
-          "height": 256
-        },
         "talk": {
           "file": "actors/gpt/talk.png",
           "bytes": 36122,
@@ -169,6 +190,13 @@
           "file": "actors/grok/axe_smirk.png",
           "bytes": 49463,
           "sha256": "b11afdd9e83b167b1eeb97c4258aa4f507bc9097595d7cd4d60b4d4c2e3bc30f",
+          "width": 256,
+          "height": 256
+        },
+        "blink": {
+          "file": "actors/grok/blink.png",
+          "bytes": 48606,
+          "sha256": "8266f00ed1b899068a5ab3023f916427d3db4d9e511b1de044f6deda6457ff8f",
           "width": 256,
           "height": 256
         },
@@ -212,6 +240,13 @@
     "qwen": {
       "idleAction": "idle_fan",
       "actions": {
+        "blink": {
+          "file": "actors/qwen/blink.png",
+          "bytes": 38088,
+          "sha256": "942cbf6f307b0c0706ab073a1c5378d737aeea5cfb62e82dbe3d90eaab3be3e7",
+          "width": 256,
+          "height": 256
+        },
         "fan_giggle": {
           "file": "actors/qwen/fan_giggle.png",
           "bytes": 38078,
@@ -244,7 +279,72 @@
     }
   },
   "unknownActors": [],
-  "unknownActions": [],
+  "unknownActions": [
+    "blink",
+    "open_eye",
+    "talk"
+  ],
   "unknownActorDetails": [],
-  "unknownActionDetails": []
+  "unknownActionDetails": [
+    {
+      "actorId": "claude",
+      "actionId": "open_eye",
+      "file": "actors/claude/open_eye.png"
+    },
+    {
+      "actorId": "claude",
+      "actionId": "talk",
+      "file": "actors/claude/talk.png"
+    },
+    {
+      "actorId": "deepseek",
+      "actionId": "blink",
+      "file": "actors/deepseek/blink.png"
+    },
+    {
+      "actorId": "deepseek",
+      "actionId": "talk",
+      "file": "actors/deepseek/talk.png"
+    },
+    {
+      "actorId": "gemini",
+      "actionId": "blink",
+      "file": "actors/gemini/blink.png"
+    },
+    {
+      "actorId": "gemini",
+      "actionId": "talk",
+      "file": "actors/gemini/talk.png"
+    },
+    {
+      "actorId": "gpt",
+      "actionId": "blink",
+      "file": "actors/gpt/blink.png"
+    },
+    {
+      "actorId": "gpt",
+      "actionId": "talk",
+      "file": "actors/gpt/talk.png"
+    },
+    {
+      "actorId": "grok",
+      "actionId": "blink",
+      "file": "actors/grok/blink.png"
+    },
+    {
+      "actorId": "grok",
+      "actionId": "talk",
+      "file": "actors/grok/talk.png"
+    },
+    {
+      "actorId": "qwen",
+      "actionId": "blink",
+      "file": "actors/qwen/blink.png"
+    },
+    {
+      "actorId": "qwen",
+      "actionId": "talk",
+      "file": "actors/qwen/talk.png"
+    }
+  ]
 }

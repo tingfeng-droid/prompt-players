@@ -26,7 +26,7 @@
                               ┌──────────────────────────────────────────────┐
                               │  stage-overlay：Tauri + Three.js 透明舞台       │
                               │  3D/2D 角色加载、气泡、点击/拖拽/右键互动         │
-                              │  角色素材按非商用素材包单独提供（见 ASSETS 文档）  │
+                              │  运行时角色素材随仓库提供，授权与代码分离（见文档） │
                               └──────────────────────────────────────────────┘
         packages/protocol：三方共享的类型、常量、运行时守卫与 JSON Schema
 ```
@@ -38,7 +38,7 @@
 - ✅ `packages/dsh-plugin-stage`：dsh 内极薄转发插件源码与测试；安装方式见 [`docs/DSH-PLUGIN.md`](docs/DSH-PLUGIN.md)。
 - ✅ `packages/stage-overlay`：Tauri + Three.js 舞台、3D/2D 角色加载、气泡时间轴、点击/连点/拖拽/右键互动和素材清单生成器。
 - ✅ 2026-12-15 修复后全量 `npm test`：**45 个测试文件、562 条测试全部通过**；根包与 overlay TypeScript 类型检查通过。
-- ⚠️ 角色 GLB/PNG 等素材与代码许可分离：3D 模型和当前 2D PNG 均不进入新版本 Git 跟踪，计划通过 Release 非商用素材包分发；本地 PNG 保留，早期 Git 历史中的旧文件仍需在公开推送前评估清理。详见[素材声明](docs/ASSETS-LICENSE.md)。
+- ⚠️ 角色 GLB/PNG 等素材与代码许可分离：0.2.0 运行时所需的 8 个 GLB 和当前 35 张 2D PNG 随 Git 跟踪，但不按 MIT 授权；历史模型、FBX/VRM 源文件和素材 ZIP 不进入普通 Git，早期提交中的旧素材版本也未清理。详见[素材声明](docs/ASSETS-LICENSE.md)。
 - ℹ️ 2D 素材清单以 `packages/stage-overlay/src/actors.manifest.json` 为准；新增或替换 PNG 后运行 `npm run gen:actors --prefix packages/stage-overlay`。
 - ℹ️ 应用自身不主动注册系统计划任务；`scripts/` 只提供可选的 Windows 静默启动脚本，是否注册由使用者决定。
 
@@ -80,16 +80,16 @@ npm start:demo     # 启动并注入 8 条固定假事实，演示完整演出�
 
 ### 素材准备
 
-代码仓库不保证包含可直接运行的全部角色素材。0.2.0 的 8 个运行时 GLB 和 2D 降级帧计划通过 Release 素材包 `prompt-players-assets-v0.2.0.zip` 单独分发，授权限制见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)，3D 哈希见 [`docs/ASSETS-3D.md`](docs/ASSETS-3D.md)。
+clone 仓库后已包含 0.2.0 运行所需的 8 个 GLB 和当前 2D 降级 PNG，通常不需要额外下载素材包。这些素材仍属于非官方二创内容，授权限制见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)，3D 哈希见 [`docs/ASSETS-3D.md`](docs/ASSETS-3D.md)。
 
-从素材包解压后，2D PNG 位于 `packages/stage-overlay/src/actors/`，3D GLB 位于 `packages/stage-overlay/public/models/`。这些 PNG 已停止 Git 跟踪，但本地开发和测试仍可使用。
-
-拿到素材包后，在**仓库根目录**解压，使文件落到：
+素材在仓库中的位置为：
 
 ```text
 packages/stage-overlay/public/models/*.glb
 packages/stage-overlay/src/actors/**/*.png
 ```
+
+历史迭代模型、FBX/VRM、贴图源文件和素材 ZIP 不进入普通 Git。需要在另一台机器同步完整素材包时，可使用 `prompt-players-assets-v0.2.0.zip`，并在**仓库根目录**解压到上述路径。
 
 本地维护者可运行 `scripts/pack-assets.ps1` 从当前工作区重新生成素材包和 `SHA256SUMS.txt`；该脚本只写 `dist-assets/`，不会上传 Release。
 
@@ -359,7 +359,7 @@ npm run overlay:build
 
 - **微信未读哨兵**：`app-watcher.ts` 仅占位，不读取微信数据库/内存，不产出 `APP_UNREAD_CHANGED` 事实（协议枚举已预留）。
 - **LLM 空闲自演**：已落地可插拔 LLM（auto/custom/off 三模式 + dsh 网关运行时发现 + 显式 OpenAI 兼容端点 + 模板兜底），详见上文「LLM 空闲自演（可插拔；没装 dsh 也能用）」一节。**尚未端到端取证的一段**：真实 dsh 网关产出的 LLM 剧本经空闲调度 → WS `PLAY_SCRIPT` 播出的完整链路（已用隔离端口 17891 验证模板降级与本地假端点两条 WS 链路，并用真实网关只验证了「发现 + 单次 chat/completions」，见 `artifacts/runC-real-gateway.log`）；生产默认 17890 端口在真实 dsh 插件连入回放期间会重置空闲计时，空闲自演需等回放结束后 30~60s 无事件才触发。
-- **素材授权与 Git 历史清理**：Tauri/Three.js 舞台、气泡时间轴和主要交互已在 `packages/stage-overlay` 中落地，但角色 GLB/PNG、名称和商标不按代码 MIT 授权；0.2.0 计划通过 Release 非商用素材包分发。当前工作区已停止跟踪 2D PNG 并保留本地文件，但早期 Git 提交历史仍包含旧 PNG；若仓库曾推送到公开远端，公开前还需评估并清理 Git 历史。详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
+- **素材授权与 Git 历史**：Tauri/Three.js 舞台、气泡时间轴和主要交互已在 `packages/stage-overlay` 中落地；0.2.0 运行时 GLB/PNG 已随当前代码树提供，但角色素材、名称和商标不按代码 MIT 授权。历史源文件和素材 ZIP 不进入普通 Git，早期 Git 提交中仍包含旧 PNG；是否重写历史需单独确认。详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
 - **dsh 薄插件安装进 dsh**：按约束未执行安装，agent 战况真实链路未实机验证（详见 `docs/DSH-PLUGIN.md` §6 与 `docs/PROTOCOL.md` §10.6）。
 - **全局热键 / 托盘 UI / 窗口置顶、贴边、全屏隐藏的实际窗口行为**：属前端职责，后端只存设置、发事实。
 - **系统自启注册**：应用代码本身不主动注册计划任务、服务或注册表项；`scripts/` 仅提供可选启动脚本，是否通过 Windows 计划任务实现登录自启由使用者自行配置。
@@ -369,6 +369,6 @@ npm run overlay:build
 ## 许可证与免责声明
 
 - **代码**：本项目源代码按 [MIT License](LICENSE) 授权；根包与 4 个子包的 `package.json` 均声明 `MIT`。
-- **素材与名称**：角色模型、立绘、贴图、道具、角色名、产品名和商标不包含在代码 MIT 授权内。本项目是非官方爱好者二创项目，与相关厂商和开源项目无隶属、赞助或背书关系；商标归各自权利人所有。素材计划以“仅限个人学习/非商用、风险自担”的 Release 包提供，详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
+- **素材与名称**：角色模型、立绘、贴图、道具、角色名、产品名和商标不包含在代码 MIT 授权内。本项目是非官方爱好者二创项目，与相关厂商和开源项目无隶属、赞助或背书关系；商标归各自权利人所有。随仓库或 Release 包获得的素材均按“仅限个人学习/非商用、风险自担”的单独声明提供，详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
 - **隐私**：本机会读取剪贴板、前台窗口标题/进程名等传感器数据；默认仅在本机回环通信，事实日志只记录白名单字段。详见上文「隐私与行为声明」。
 - **风险自担**：使用者应自行评估剪贴板、窗口信息、LLM 端点、密钥文件和开机自启脚本的风险；因使用本项目产生的配置变更、数据暴露、服务调用费用或素材版权争议，由使用者自行承担。

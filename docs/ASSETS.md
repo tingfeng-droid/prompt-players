@@ -5,7 +5,7 @@
 > 本文档只覆盖 `packages/stage-overlay` 的角色素材、清单生成器与角色加载器；
 > 窗口层（Tauri）见 `docs/FRONTEND.md`（子代理 D 维护），协议见 `docs/PROTOCOL.md`。
 
-> **2026-12-15 开源口径更新（优先于下文历史快照）**：代码已补 MIT [LICENSE](../LICENSE)；2D/3D 角色素材、名称和商标**不按 MIT 授权**，统一见 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)。3D 运行时 GLB 的 0.2.0 哈希与 Release 素材包内容见 [ASSETS-3D.md](ASSETS-3D.md)。下文关于“LICENSE 尚未批准”“PNG 仅内部使用”的表述是 2026-12-11 的历史记录。
+> **2026-12-15 开源口径更新（优先于下文历史快照）**：代码已补 MIT [LICENSE](../LICENSE)；2D/3D 角色素材、名称和商标**不按 MIT 授权**，统一见 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)。0.2.0 的 8 个运行时 GLB 与当前 2D PNG 已改为随 Git 仓库跟踪；3D 哈希和可重新生成的素材包见 [ASSETS-3D.md](ASSETS-3D.md)。下文关于“LICENSE 尚未批准”“PNG 仅内部使用”“PNG 不进入 Git”的表述是此前的历史记录。
 
 ## 0. 一句话结论
 
@@ -263,7 +263,7 @@ npx vitest run packages/stage-overlay/test/actor-loader.test.ts packages/stage-o
 ## 6. 开源准备状态（2026-12-15 更新）
 
 1. **代码 LICENSE**：已按用户确认采用 MIT，并在仓库根补充 [LICENSE](../LICENSE)；版权人署名为 `tingfeng`。
-2. **素材许可与分发范围**：已确定代码与素材分离，角色素材通过 Release 非商用素材包分发，并在 [ASSETS-LICENSE.md](ASSETS-LICENSE.md) 写明非官方、商标归属、禁止商用/再授权和权利人下架口径。0.2.0 本地素材包脚本与 3D 哈希见 [ASSETS-3D.md](ASSETS-3D.md)。2026-12-15 已按用户选择对 2D PNG 执行 `git rm --cached` 并加入 `.gitignore`，本地 35 张 PNG 保留、仍会打入素材包；但早期 Git 提交历史中的 PNG 尚未清理，是否清理历史需在公开推送前单独确认。
+2. **素材许可与分发范围**：代码与素材授权分离，并在 [ASSETS-LICENSE.md](ASSETS-LICENSE.md) 写明非官方、商标归属、禁止商用/再授权和权利人下架口径。0.2.0 本地素材包脚本与 3D 哈希见 [ASSETS-3D.md](ASSETS-3D.md)。2026-12-15 曾将 2D PNG 移出 Git 跟踪；随后用户拍板把当前 35 张 2D PNG 与 8 个运行时 GLB 一起纳入当前 Git 树，方便 clone 后直接构建。历史模型、源文件和素材 ZIP 仍不进入普通 Git；早期提交历史中的旧 PNG 尚未清理，是否重写历史需单独确认。
 3. **逐帧来源补录**：仍建议补录每张图/每个模型的生成工具、模型版本、提示词或上游来源；可填入 `src/actors.sources.json`（模板见 §2.5）后重跑 2D manifest。
 4. **README 现状口径**：0.2.0 已更新顶部定位、测试结果、素材准备、自启脚本、许可证和“未完成项”；如后续角色数量、素材包版本或测试数变化，应同步刷新 README。
 
