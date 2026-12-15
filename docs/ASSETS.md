@@ -5,10 +5,12 @@
 > 本文档只覆盖 `packages/stage-overlay` 的角色素材、清单生成器与角色加载器；
 > 窗口层（Tauri）见 `docs/FRONTEND.md`（子代理 D 维护），协议见 `docs/PROTOCOL.md`。
 
+> **2026-12-15 开源口径更新（优先于下文历史快照）**：代码已补 MIT [LICENSE](../LICENSE)；2D/3D 角色素材、名称和商标**不按 MIT 授权**，统一见 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)。3D 运行时 GLB 的 0.2.0 哈希与 Release 素材包内容见 [ASSETS-3D.md](ASSETS-3D.md)。下文关于“LICENSE 尚未批准”“PNG 仅内部使用”的表述是 2026-12-11 的历史记录。
+
 ## 0. 一句话结论
 
-- **代码**：根 `package.json` 与 4 个子包 `package.json` 都声明了 `license: "MIT"`（2026-12-11 实查），但**全仓没有任何 LICENSE 文件**（实查 `Get-ChildItem -Recurse -Filter LICENSE*` 排除 node_modules 后为空）。按本轮冻结契约，用户尚未批准添加 LICENSE，本轮**没有也不会**创建它。
-- **素材**：`packages/stage-overlay/src/actors/**/*.png` 目前**没有任何独立许可声明**，不能默认随代码按 MIT 授权。在用户拍板素材许可前，这些 PNG 应按「仅内部使用、不随公开仓库分发、不对外授权」对待。
+- **代码**：根 `package.json` 与 4 个子包 `package.json` 均声明 `license: "MIT"`；0.2.0 已在仓库根补充 MIT LICENSE 全文。
+- **素材**：`packages/stage-overlay/src/actors/**/*.png` 与 3D 模型均不随代码按 MIT 授权；非官方二创、商标归属、非商用 Release 包和下架口径见 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)。
 - **清单**：当前盘上 **23 张 PNG**（2026-12-11 19:30 实查，数量会随美术加帧变化）的字节数、SHA-256、尺寸已由扫描生成器写入 `packages/stage-overlay/src/actors.manifest.json`（生成器扫描目录，新增/替换帧后重跑即可，不写封闭清单）。
 - **加载器**：`src/stage/actor-loader.ts` 为纯 TS（不碰 `@tauri-apps/api`、不碰 `node:fs`），回退链为「精确动作 → 协议待机帧 → 该角色第一个可用动作 → null」，任何坏输入都不抛异常。
 
@@ -62,7 +64,7 @@ OSS-COMPARISON.md §5 记录了同类项目的许可雷区：CrossPet 立绘为 
 
 ### 2.2 用法
 
-在仓库根 `C:\zgl\2agent\dsh-desktop-stage` 下：
+在仓库根 `<仓库根>` 下：
 
 ```powershell
 # 方式一：package.json 里已有的 npm 脚本（Organizer 预置，未改 package.json）
@@ -258,12 +260,12 @@ npx vitest run packages/stage-overlay/test/actor-loader.test.ts packages/stage-o
 
 ---
 
-## 6. 需要用户拍板的事项
+## 6. 开源准备状态（2026-12-15 更新）
 
-1. **是否添加代码 LICENSE 全文**：当前 5 个 `package.json` 都写了 MIT 字段但全仓无 LICENSE 文件。本轮按契约不许加；开源发布前需要用户明确批准后补仓库根 `LICENSE`（MIT 全文）。
-2. **素材许可与分发范围**：当前 23 张（持续增加中）AI 二创风格 PNG 目前无任何许可声明。需要用户决定：(a) 是否允许随公开仓库开源分发；(b) 是否允许商用；(c) 是否需要核查生成工具（如即梦等）服务条款对生成内容商用/开源的约束；(d) 是否需要补一份独立素材许可文件（建议放 `packages/stage-overlay/ASSETS-LICENSE.md`，不能放进只读的 `src/actors/`）。在拍板前建议按「仅内部使用」对待。
-3. **逐帧来源补录**：请美术/用户提供每张图的生成工具、模型版本、提示词或上游来源，填入 `src/actors.sources.json`（模板见 §2.5）后重跑生成器；尤其 `grok/bluff_axe.png` 重画版本的来源与时间。
-4. **README 旧表述与现状矛盾（需 Organizer 协调，非本任务改）**：`README.md` 第 37 行与第 184 行仍写「前端 Tauri 舞台代码、角色美术/音效资源不在本仓库」「本仓库不含任何前端代码、立绘、音效」，但 `packages/stage-overlay/src/actors/` 下已有 23 张定稿 PNG（持续增加中）、本轮又新增了 stage-overlay 源码。README 归后端子代理（ROUND2-CONTRACT §4.6），本轮未改，建议由其在 README 隐私/资产段一并更新。
+1. **代码 LICENSE**：已按用户确认采用 MIT，并在仓库根补充 [LICENSE](../LICENSE)；版权人署名为 `tingfeng`。
+2. **素材许可与分发范围**：已确定代码与素材分离，角色素材通过 Release 非商用素材包分发，并在 [ASSETS-LICENSE.md](ASSETS-LICENSE.md) 写明非官方、商标归属、禁止商用/再授权和权利人下架口径。0.2.0 本地素材包脚本与 3D 哈希见 [ASSETS-3D.md](ASSETS-3D.md)。2026-12-15 已按用户选择对 2D PNG 执行 `git rm --cached` 并加入 `.gitignore`，本地 35 张 PNG 保留、仍会打入素材包；但早期 Git 提交历史中的 PNG 尚未清理，是否清理历史需在公开推送前单独确认。
+3. **逐帧来源补录**：仍建议补录每张图/每个模型的生成工具、模型版本、提示词或上游来源；可填入 `src/actors.sources.json`（模板见 §2.5）后重跑 2D manifest。
+4. **README 现状口径**：0.2.0 已更新顶部定位、测试结果、素材准备、自启脚本、许可证和“未完成项”；如后续角色数量、素材包版本或测试数变化，应同步刷新 README。
 
 ## 7. 未验证 / 没把握的部分
 

@@ -66,8 +66,8 @@ const claudeManifest = makeManifest({
 });
 
 describe('常量与站位槽位', () => {
-  it('DEFAULT_RENDER_SIZE_PX 冻结为 110', () => {
-    expect(DEFAULT_RENDER_SIZE_PX).toBe(110);
+  it('DEFAULT_RENDER_SIZE_PX 冻结为 140', () => {
+    expect(DEFAULT_RENDER_SIZE_PX).toBe(140);
   });
 
   it('resolveActorSlot 与协议 DEFAULT_SLOT_OF 完全一致', () => {

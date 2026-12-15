@@ -62,6 +62,8 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
   let hotkey: HotkeyHandle | null = null;
   let unmountPanicButton: (() => void) | null = null;
   let stopped = false;
+  /** 舞台是否处于"清场"状态（热键开关用，2026-12-14）。 */
+  let panicCleared = false;
 
   const bridge: StageBridge = createStageBridge({
     url: options.wsUrl,
@@ -73,6 +75,25 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
         dshBridge: hello.dshBridge,
         capabilities: hello.capabilities,
       });
+      // 诊断模式：后端说开就开"右键菜单自动巡检"。
+      //
+      // 为什么走 HELLO 而不是 URL 参数：前端读不到自己的进程环境变量，
+      // 而改 URL 要靠 Rust 侧在页面 ready 之前动手 —— 时序不可靠。
+      // 后端本来就给前端发 HELLO，这是最稳的通道。
+      if (hello.capabilities?.features?.diag === true) {
+        player?.enableDiag?.();
+        // 自动巡检验会**主动切角色、主动播动作**（有副作用），所以它和"只上报状态"
+        // 分开开关：STAGE_DIAG=1 只开上报；要跑巡检必须页面 URL 带 `?diag=1`。
+        // （踩过的坑：两者一起开的话，任何人为了看日志重启后端，舞台就会自己乱切角色。）
+        let probeByUrl = false;
+        try {
+          const search = String((globalThis as any)?.location?.search ?? '');
+          probeByUrl = new URLSearchParams(search).get('diag') === '1';
+        } catch {
+          probeByUrl = false;
+        }
+        if (probeByUrl) player?.enableAutoProbe?.();
+      }
     },
     onSettings: (msg) => {
       // 后端快照/变更广播：以完整对象为准更新本地，且不再回发（避免回声循环）。
@@ -90,11 +111,30 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
 
   const win: TauriStageWindow = createTauriStageWindow({
     getHitTargets: () => player?.getHitTargets?.() ?? [],
+    // 像素级命中：立绘四周的透明区不拦截点击，直接穿到下层窗口。
+    // 播放器没实现（或采样失败）时按命中处理，避免角色抓不住。
+    isPointOpaque: (x, y) => {
+      const probe = (player as unknown as { isOpaqueAt?: (x: number, y: number) => boolean })?.isOpaqueAt;
+      if (typeof probe !== 'function') return true;
+      try {
+        return probe.call(player, x, y);
+      } catch {
+        return true;
+      }
+    },
     onStageClick: (node) => {
-      // 角色点击 → ACTOR_CLICKED（带当前 scriptId，用于展开 peek 预览）。
+      // 角色点击 → ACTOR_CLICKED。
+      //
+      // ⚠️ 只有"无声 peek 剧本等展开"时才上报（播放器自己的判断口径）。
+      //
+      // 为什么不再无条件上报：播放器点击时本地已经会随机说一句（`sayLine`），
+      // 后端收到 ACTOR_CLICKED 又会回一个 USER_INTERACTION 剧本；
+      // 两边叠在一起既会出现"点一下说两句"，又曾因为后端那句是写死的单句，
+      // 被用户判定为"点角色台词固定不跳"。空闲点击纯本地反馈即可。
+      // 小剧场演到一半点击也不上报：后端会拿 solo_probe 把小剧场顶掉。
       if (node.dataset?.stageHit === 'actor') {
         const actor = node.dataset.actor;
-        if (actor && isActorId(actor)) {
+        if (actor && isActorId(actor) && player?.shouldReportClick?.()) {
           bridge.send(buildActorClicked(actor, currentScriptId ?? undefined));
         }
       }
@@ -102,9 +142,25 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
     },
   });
 
+  // 播放器通过自定义事件请求窗口尺寸（它不碰 Tauri，窗口层也不碰播放器内部）。
+  // 事件名必须与 player/index.ts 的 STAGE_LAYOUT_EVENT 一致。
+  try {
+    (globalThis as any).addEventListener?.('dsh-stage:layout', (ev: any) => {
+      const count = Number(ev?.detail?.count);
+      const size = Number(ev?.detail?.size);
+      void win.prepareLayout(Number.isFinite(count) ? count : 1, Number.isFinite(size) ? size : undefined);
+    });
+  } catch {
+    /* 非浏览器环境忽略 */
+  }
+
   const playerHost: StagePlayerHost = {
     send: (event) => bridge.send(event),
     getScriptId: () => currentScriptId,
+    // 右键菜单改设置：走和托盘同一条 updateSettings（窗口属性 / 托盘勾选 / 持久化 / 通知后端）
+    updateSettings: (next) => {
+      void updateSettings(next);
+    },
   };
 
   async function handleScript(script: PlayScriptMessage): Promise<void> {
@@ -155,8 +211,36 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
     bridge.send(buildPanicClear());
     // 3) 轻量反馈（PROTOCOL §9.2）。
     dom.setNotice('已清场：舞台已清空，后端进入 60 分钟免打扰（自动演出暂停，手动操作不受影响）。', 7000);
+    panicCleared = true;
     // eslint-disable-next-line no-console
     console.info(`[stage] PANIC_CLEAR triggered by ${source}`);
+  }
+
+  /**
+   * 召回：把舞台从清场状态拉回来（2026-12-14 用户要求"按两次 = 收起/召回"）。
+   *
+   * 三件事缺一不可：
+   * 1. 窗口层回到可见（清场时透明度置 0 + 强制穿透，光恢复播放器是看不见的）；
+   * 2. 播放器 `resume()` 重新进待机（清场把 2D/3D 角色都藏了）；
+   * 3. 本地开关复位，下次热键又变成"清场"。
+   *
+   * ⚠️ 不给后端发"我回来了"：协议里没有 RESUME，PANIC_CLEAR 造成的
+   * 60 分钟 DND 只能等它自己过期。表现就是召回后角色会待机、能互动，
+   * 但不会自己开小剧场。
+   */
+  async function recallStage(notice: boolean): Promise<void> {
+    if (stopped) return;
+    panicCleared = false;
+    await win.setStageVisible(true);
+    try {
+      player?.resume?.();
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error('[stage] player.resume failed:', err);
+    }
+    if (notice) dom.setNotice('已召回：舞台恢复待机。', 4000);
+    // eslint-disable-next-line no-console
+    console.info('[stage] stage recalled');
   }
 
   async function onTrayAction(id: string): Promise<void> {
@@ -169,7 +253,9 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
         await doPanic('tray');
         break;
       case 'show':
-        await win.setStageVisible(true);
+        // 清场状态下"显示舞台"必须连角色一起请回来，否则只剩一个空窗口。
+        if (panicCleared) await recallStage(false);
+        else await win.setStageVisible(true);
         break;
       case 'quit':
         await win.close();
@@ -196,6 +282,8 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
     bridge.connect();
     await win.start();
     await win.setSettings(settings);
+    // 启动即常驻：不等第一条剧本，先把常驻角色显示出来（透明度 1，仅命中时才放开穿透）。
+    await win.setStageVisible(true);
 
     tray = await createTray({
       initialSettings: settings,
@@ -205,6 +293,11 @@ export function bootstrap(options: BootstrapOptions = {}): StageApp {
     });
 
     const hk = await registerPanicHotkey(() => {
+      // 开关而不是单向清场（2026-12-14 用户要求）：已清场 ⇒ 召回，否则 ⇒ 清场。
+      if (panicCleared) {
+        void recallStage(true);
+        return;
+      }
       void doPanic('hotkey');
     });
     if (hk.state === 'degraded') {

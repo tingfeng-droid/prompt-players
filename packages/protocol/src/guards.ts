@@ -56,6 +56,9 @@ export function isStageMode(v: unknown): v is StageMode {
 
 // ───────────────────────── 设置 ─────────────────────────
 
+// 注意：StageSettings 是跨包契约，只校验这 5 个已知字段；对未知顶层键（例如后端私有的
+// 顶层 `llm` 段）保持宽容——只校验已知字段，不因为多了未知键就判整份设置非法。
+// llm 段由 stage-backend 自己读取与校验（src/llm-settings.ts），不进协议契约。
 export function isStageSettings(v: unknown): v is StageSettings {
   if (!isRecord(v)) return false;
   return (
@@ -118,6 +121,12 @@ export function isStageEventMessage(v: unknown): v is StageEventMessage {
     if (p.droppedText !== undefined && typeof p.droppedText !== 'string') return false;
     if (p.userPrompt !== undefined && typeof p.userPrompt !== 'string') return false;
     if (p.settings !== undefined && !isStageSettings(p.settings)) return false;
+    if (
+      p.reason !== undefined &&
+      !isOneOf(p.reason, ['timeout', 'user', 'replaced', 'panic'] as const)
+    ) {
+      return false;
+    }
   }
   return true;
 }
@@ -147,7 +156,8 @@ export function isBackendCapabilities(v: unknown): boolean {
   return (
     typeof f.eventBackfill === 'boolean' &&
     typeof f.interruptibleBeats === 'boolean' &&
-    typeof f.factLog === 'boolean'
+    typeof f.factLog === 'boolean' &&
+    typeof f.diag === 'boolean'
   );
 }
 

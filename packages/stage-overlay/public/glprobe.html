@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{background:#111;color:#0f0;font:28px monospace;padding:20px}</style></head>
+<body><div id="o">?</div>
+<script>
+const c=document.createElement('canvas');
+let info='';
+try{const gl=c.getContext('webgl2');if(gl){info='WEBGL2 OK '+gl.getParameter(gl.VERSION)+' | '+gl.getParameter(gl.RENDERER);}else{info='WEBGL2 null';}}catch(e){info='ERR '+e.message}
+document.getElementById('o').textContent=info;
+document.title=info;
+</script></body></html>

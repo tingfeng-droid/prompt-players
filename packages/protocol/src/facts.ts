@@ -3,7 +3,7 @@
  *
  * 方案 5.1 定义了 dsh 的 4 类里程碑；方案第 6 章的传感器也统一输出 FactEvent。
  * 剧本模板（script-writer）里的文件名、行号、数字、未读条数只能来自 FactEvent.fields，
- * 不得由模型生成（本期 script-writer 只做模板版，不调用 LLM）。
+ * 不得由模型生成（LLM 只允许编「空闲自演」的台词，不允许编造事实字段；见 stage-backend/src/llm-script.ts）。
  */
 
 import type { ActorId } from './types';

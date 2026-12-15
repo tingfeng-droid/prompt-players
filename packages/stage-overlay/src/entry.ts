@@ -16,7 +16,13 @@
 
 import { createStagePlayer } from './player/index';
 import { actorAssetCount, lookupFrame } from './player/frames';
-import type { StageContainerLike, StagePlayer, StagePlayerHost } from './player/contract';
+import type { ActorId } from '@dsh-stage/protocol';
+import type {
+  StageContainerLike,
+  StagePlayer,
+  StagePlayerDiagnostics,
+  StagePlayerHost,
+} from './player/contract';
 import type { PlayScriptMessage } from '@dsh-stage/protocol';
 
 (globalThis as any).__DSH_STAGE_NO_AUTOSTART__ = true;
@@ -29,7 +35,9 @@ const isDev =
   !!loc && (loc.port === '1420' || (globalThis as any).__DSH_STAGE_DEBUG__ === true);
 
 function probe(text: string): void {
-  if (!isDev) return;
+  // 2026-12-14：这根绿色调试条会用黑底盖住舞台顶部约 24px，
+  // 平时运行时看着像"窗口上沿多了一条黑带"。只在显式 `?probe=1` 时才显示。
+  if (!isDev || !/[?&]probe=1/.test(String(loc?.search ?? ''))) return;
   try {
     const d = (globalThis as any).document;
     if (!d || !d.body) return;
@@ -87,7 +95,7 @@ async function start(): Promise<void> {
   const player = createStagePlayer({ verbose: true });
 
   // 包一层，只为把关键节点写进探针；对外仍是同一个 StagePlayer 契约。
-  const probed: StagePlayer = {
+  const probed: StagePlayer & StagePlayerDiagnostics = {
     mount(container: StageContainerLike, host: StagePlayerHost) {
       player.mount(container, host);
       probe('mounted | ' + summarizeDom());
@@ -99,6 +107,13 @@ async function start(): Promise<void> {
     clear() {
       player.clear();
     },
+    // ⚠️ 2026-12-14：热键改成"开/关"后加了 `resume()`（召回常驻角色）。
+    // 这个包装器是手写字段列表，漏一行就是"热键能清场、按不回来"——
+    // 窗口层会显示"已召回"，但台上还是没人。必须在这里转发。
+    resume() {
+      player.resume?.();
+      probe('resumed | ' + summarizeDom());
+    },
     setSettings(settings) {
       player.setSettings?.(settings);
     },
@@ -107,6 +122,58 @@ async function start(): Promise<void> {
     },
     destroy() {
       player.destroy?.();
+    },
+    // ⚠️ 这个包装器是**手写字段列表**，新增可选方法必须在这里转发，
+    // 否则 `main.ts` 拿到的是 undefined —— 调用方 `player?.enableAutoProbe?.()`
+    // 会静默跳过，看起来"诊断开了但没反应"。
+    enableAutoProbe() {
+      player.enableAutoProbe?.();
+      probe('auto-probe enabled');
+    },
+    enableDiag() {
+      player.enableDiag?.();
+      probe('diag enabled');
+    },
+    // 同理：自检/标定页靠这些诊断接口读 3D 状态。
+    // 之前漏转发过 `get3DStatus`，导致标定页永远等不到"3D 就绪"（`?? []` ⇒ 永远 false）。
+    get3DStatus() {
+      return player.get3DStatus?.() ?? [];
+    },
+    get3DMetrics(actor: ActorId) {
+      return player.get3DMetrics?.(actor) ?? null;
+    },
+    get3DAction(actor: ActorId) {
+      return player.get3DAction?.(actor) ?? null;
+    },
+    get3DSceneCounts() {
+      return player.get3DSceneCounts?.() ?? null;
+    },
+    get3DAllGroups() {
+      return player.get3DAllGroups?.() ?? [];
+    },
+    get3DHair() {
+      return player.get3DHair?.() ?? {};
+    },
+    get3DGroups() {
+      return player.get3DGroups?.() ?? [];
+    },
+    getSyncLog() {
+      return player.getSyncLog?.() ?? [];
+    },
+    getRelayoutLog() {
+      return player.getRelayoutLog?.() ?? [];
+    },
+    freezeRest3D(on: boolean) {
+      player.freezeRest3D?.(on);
+    },
+    probeBone3D(actor: ActorId, boneName: string, axis: 'x' | 'y' | 'z', radians: number) {
+      return player.probeBone3D?.(actor, boneName, axis, radians) ?? null;
+    },
+    getResident() {
+      return player.getResident?.() ?? 'deepseek';
+    },
+    setResident(actor: ActorId) {
+      player.setResident?.(actor);
     },
   };
 

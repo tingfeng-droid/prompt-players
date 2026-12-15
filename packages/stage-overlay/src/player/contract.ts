@@ -44,6 +44,7 @@
  */
 
 import type {
+  ActorId,
   PlayScriptMessage,
   StageEventMessage,
   StageSettings,
@@ -56,6 +57,11 @@ export interface StagePlayerHost {
   send(event: StageEventMessage): void;
   /** 当前正在播放的 scriptId（点击角色/按钮回传时带上，用于展开 peek 预览）。 */
   getScriptId(): string | null;
+  /**
+   * 右键菜单里改设置时回给窗口层（可选）。
+   * 窗口层负责：写窗口属性、重建托盘、持久化、并把 SETTINGS_CHANGED 发给后端。
+   */
+  updateSettings?(next: StageSettings): void;
 }
 
 /** 挂载容器的最小结构（真实 DOM 元素；这里不依赖 DOM lib，故宽松定义）。 */
@@ -87,6 +93,14 @@ export interface StagePlayer {
   /** 立即清空舞台（角色、气泡、快捷按钮、待播时间轴、定时器）。PANIC_CLEAR 时调用。 */
   clear(): void;
 
+  /**
+   * 召回：清场（`clear()`）之后把常驻角色请回舞台（可选实现）。
+   *
+   * 2026-12-14：热键从"只能清场"改成"开/关"，第二次按下走这里；
+   * 托盘「显示舞台」从清场状态恢复时也走这里，否则窗口回来了但台上没人。
+   */
+  resume?(): void;
+
   /** 设置变更同步（如 silentMotionOnly 时隐藏气泡）；可选实现。 */
   setSettings?(settings: StageSettings): void;
 
@@ -98,4 +112,84 @@ export interface StagePlayer {
 
   /** 卸载：清定时器、移除 DOM、解绑监听；窗口关闭时调用。 */
   destroy?(): void;
+
+  /**
+   * 开启"右键菜单自动巡检"（诊断用；可选实现）。
+   *
+   * 为什么需要：受限桌面会话里截不到屏、也点不到窗口里的右键菜单，
+   * "菜单项点了有没有反应"没法靠人工点击验证 —— 只能让播放器自己把
+   * 每个菜单动作真的跑一遍，并把结果报回后端。
+   *
+   * 由窗口层在收到后端 HELLO（`capabilities.features.diag === true`）时调用。
+   * **有副作用**（会主动切角色、主动播动作），所以默认不开。
+   */
+  enableAutoProbe?(): void;
+
+  /**
+   * 开启诊断上报（把运行时状态报回后端）；可选实现。
+   *
+   * ⚠️ 后端对每条 STAGE_EVENT 都重置空闲计时，所以**不能默认开**：
+   * 前端每 1.5 秒报一条 ⇒ 空闲自演永远等不到空闲，一次都不触发
+   * （这是我踩过的坑）。
+   *
+   * 由窗口层在收到后端 HELLO（`capabilities.features.diag === true`）时调用。
+   */
+  enableDiag?(): void;
+
+  /**
+   * 这次点击要不要上报后端（ACTOR_CLICKED）。
+   *
+   * 只有"无声 peek 剧本正在等展开"时才需要：那是后端唯一的用途。
+   * 空闲点击、小剧场演到一半点击都返回 false —— 前者播放器自己随机说一句更生动，
+   * 后者上报会让后端用 solo_probe 把正在演的小剧场顶掉。
+   */
+  shouldReportClick?(): boolean;
+}
+
+/**
+ * 诊断接口（可选实现）。
+ *
+ * ⚠️ 这些是**自检/排障专用**的旁路，不是产品功能：
+ * 真机上的显示缺陷（角色不显示、气泡错位、动作卡首帧）在受限桌面会话里
+ * 截不到屏、也点不到，只能让前端把运行时状态读出来。
+ *
+ * 为什么单独一个接口而不是塞进 StagePlayer：主契约是"产品要什么"，
+ * 诊断接口是"排障要什么"，混在一起会让契约越滚越大。
+ */
+export interface StagePlayerDiagnostics {
+  /** 3D 层每个角色真实的加载状态（没建层时返回空数组）。 */
+  get3DStatus?(): Array<{
+    actor: ActorId;
+    loaded: boolean;
+    ready: boolean;
+    error: string | null;
+  }>;
+  /** 某个角色的摆位度量。 */
+  get3DMetrics?(actor: ActorId): unknown;
+  /** 3D 层当前认为该角色在播的动作 id。 */
+  get3DAction?(actor: ActorId): string | null;
+  /** 场景里的实体数量（查"同一角色被画两遍"）。 */
+  get3DSceneCounts?(): { actors: number; groups: number; meshes: number } | null;
+  /** 场景里所有 group（含 glb 自带的根 Group）的名字与坐标。 */
+  get3DAllGroups?(): unknown[];
+  /** 每个角色的头发淡出状态（分件资产才有）。 */
+  get3DHair?(): Record<string, unknown>;
+  /** 每个角色的世界坐标、可见性与角色框位置。 */
+  get3DGroups?(): unknown[];
+  /** 2D→3D 动作同步的最近若干条轨迹。 */
+  getSyncLog?(): unknown[];
+  /** 最近若干次 relayout 的入参（查"角色左右闪"）。 */
+  getRelayoutLog?(): unknown[];
+  /** 把 3D 骨架钉在资产原始静置姿态（对照实验）。 */
+  freezeRest3D?(on: boolean): void;
+  /** 标定某根骨绕某轴转动的实际效果。 */
+  probeBone3D?(
+    actor: ActorId,
+    boneName: string,
+    axis: 'x' | 'y' | 'z',
+    radians: number,
+  ): unknown;
+  /** 当前常驻角色 / 切换常驻角色。 */
+  getResident?(): ActorId;
+  setResident?(actor: ActorId): void;
 }

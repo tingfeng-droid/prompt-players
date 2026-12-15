@@ -518,6 +518,9 @@ describe('HELLO 能力位（第二轮）', () => {
       eventBackfill: true,
       interruptibleBeats: true,
       factLog: true,
+      // 诊断模式默认关（后端没设 STAGE_DIAG=1）。
+      // 开着时前端会主动切角色、主动播动作，所以必须默认 false。
+      diag: false,
     });
     // 初始无 dsh 桥接
     expect(hello.dshBridge).toBe('absent');
@@ -538,6 +541,22 @@ describe('HELLO 能力位（第二轮）', () => {
     expect(hello.capabilities.features.interruptibleBeats).toBe(true);
     expect(hello.capabilities.stageModes).toEqual([...STAGE_MODES]);
     expect(hello.capabilities.actors).toEqual([...ACTOR_IDS]);
+  });
+
+  it('STAGE_DIAG=1 时 features.diag=true（前端据此开自动巡检）', async () => {
+    // ⚠️ 这条断言依赖**进程环境变量**，所以必须直接起一个带该变量的后端进程，
+    // 不能靠测试内的 createStageServer（它读的是当前进程的环境）。
+    const previous = process.env.STAGE_DIAG;
+    process.env.STAGE_DIAG = '1';
+    try {
+      const harness = await startHarness();
+      const client = await connectAndAttach(harness.port);
+      const hello = await client.waitFor((m) => m.type === 'HELLO');
+      expect(hello.capabilities.features.diag).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.STAGE_DIAG;
+      else process.env.STAGE_DIAG = previous;
+    }
   });
 });
 

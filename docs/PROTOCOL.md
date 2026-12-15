@@ -31,7 +31,7 @@
 - 后端只处理 WebSocket upgrade，**没有 HTTP 健康检查接口**；WebSocket 连接本身就是存活探测。
 - 连接 URL 的 path 不做校验（`server/index.ts` 中 `noServer` 模式下 upgrade 不检查 path），直接连 `ws://127.0.0.1:17890` 即可。
 
-### 1.2 启动命令（仓库根目录 `C:\zgl\2agent\dsh-desktop-stage`）
+### 1.2 启动命令（仓库根目录 `<仓库根>`）
 
 ```powershell
 npm install
@@ -40,7 +40,7 @@ npm start              # 等价于 node packages/stage-backend/dist/index.js
 npm start:demo         # 等价于 npm start -- --demo，注入 8 条固定假事实演示全链路
 ```
 
-- 运行环境：Windows 10/11（传感器依赖 PowerShell 与 Win32 前台窗口 API；WS 服务本身跨平台，但传感器只在 Windows 实现）；Node.js `>=20`（根 `package.json` 的 `engines` 声明；本机实测 `v22.23.2`、npm `10.9.8`）。
+- 运行环境：Windows 10/11（传感器依赖 PowerShell 与 Win32 前台窗口 API；WS 服务本身跨平台，但传感器只在 Windows 实现）；Node.js `>=20`（根 `package.json` 的 `engines` 声明）。实测过的版本：`v22.23.2` + npm `10.9.8`、以及 `v24.21.0` + npm `11.19.0`（2026-12-11 从 git 克隆后全量复跑，310 用例全绿）。
 - 全新克隆必须先 `npm run build`，否则 `npm start` 找不到 `dist/index.js`。
 - dsh 薄插件是另一个包，单独构建：`npx tsc -b packages/dsh-plugin-stage`（或 `npm run build -w @dsh-stage/dsh-plugin-stage`）。**本仓库不负责把插件安装进 dsh**，安装说明见 `docs/DSH-PLUGIN.md`。
 
@@ -531,11 +531,19 @@ npm start:demo         # 等价于 npm start -- --demo，注入 8 条固定假�
 - 窗口传感器每 2 秒轮询一次前台窗口（进程名、窗口标题、是否全屏、空闲毫秒数）；剪贴板传感器每 800ms 轮询一次（常驻 PowerShell 子进程 `Get-Clipboard -Raw`，SHA-256 哈希去重，文本长度 >15 字符才进入分类，`<=15` 直接忽略）。
 - 窗口场景的额外导演口径（`director.ts`）：`WINDOW_SCENE_CHANGED` 事实中 `idleMinutes >= 45` 时不换班，而是产出 `claude + deepseek` 双人无声陪伴 `duo_silent`（被动编排，60 秒去重）；`writing`/`coding` 场景的常驻角色为 `claude`，其余场景为 `deepseek`，常驻未变时不产出剧本。
 
-### 10.6 dsh 薄插件尚未安装，agent 战况链路未实机验证
+### 10.6 dsh 薄插件已实机安装，agent 战况链路已验证
 
-- `packages/dsh-plugin-stage` 目前只有**源码与构建产物**，按任务约束未安装进 dsh，也未改动 dsh 安装目录。
-- 因此「dsh 真实事件 → 插件映射 → `FACT_EVENT` → 后端导演 → `PLAY_SCRIPT`」这条 agent 战况链路**未做实机验证**；已验证的是：插件源码可编译、插件 mock 冒烟通过（见 `docs/DSH-PLUGIN.md` §6）、后端 + 真实传感器 + 假事实（`--demo` / 测试注入）在本机 127.0.0.1:17890 冒烟通过。
-- 插件侧重连策略：连接失败 500ms 起步、指数退避到 15s 上限、±20% 抖动；后端未启动不影响 dsh 本身（插件异常全部吞掉，不抛回 dsh 事件总线）。
+- `packages/dsh-plugin-stage` 已在 2026-12-11 装进本机 dsh profile（`plugin_manager install_bundle`，本地目录链接安装），
+  插件行 `dsh-stage-bridge` 状态 `fiberPhase=active`。
+- 「dsh 真实事件 → 插件映射 → `FACT_EVENT` → 后端导演 → `PLAY_SCRIPT`」这条链路**已实机验证**：
+  跑一次真实子代理任务，后端收到 `TASK_STARTED` + `TASK_COMPLETED` 两条事实（`facts.jsonl` 落盘、
+  `agentRole=subagent`、`agentName` 正确关联），前端收到 `subagent_huddle` 剧本（4 人 cast / 4 拍）。
+  这也顺带验证了 `ctx.on(..., { global: true })` 能让外部 profile 插件收到被 dsh-scope 过滤的事件。
+- **仍未覆盖**：`critical` 高危判定（额度耗尽 / 删除审批 / 构建崩溃）只在假事件上验证过，
+  未在真实 dsh 流量上校准；`retry` 与审批类事件的真实投递未逐一走过。
+- 插件侧重连策略：连接失败 500ms 起步、指数退避到 15s 上限、±20% 抖动；后端未启动不影响 dsh 本身
+  （插件异常全部吞掉，不抛回 dsh 事件总线）。
+- ⚠️ 安装会把仓库绝对路径以 `link:` 形式写进 profile，**换机器/换仓库位置后要重装**，见 `docs/DSH-PLUGIN.md` §5。
 
 ### 10.7 隐私与行为边界（与 README 声明一致，前端实现时不要越界）
 

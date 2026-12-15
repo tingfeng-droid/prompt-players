@@ -28,9 +28,23 @@ export interface DemoInjectorDeps {
   clock?: () => number;
   /** 相邻两条事实之间的间隔毫秒，默认 1200ms（测试可调小）。 */
   intervalMs?: number;
+  /**
+   * 循环注入（默认 false = 一轮打完就停）。
+   *
+   * 用途：真机验收。默认一轮 8 条事实在 10 秒内打完就停了，
+   * 之后舞台上没剧本、气泡不显示，诊断快照量到的气泡宽度永远是
+   * "未显示状态"的 60px，看不出真实布局对不对。
+   * 循环起来才能持续拿到"气泡正在显示"的真机数据。
+   */
+  loop?: boolean;
 }
 
-const DEFAULT_INTERVAL_MS = 1_200;
+/**
+ * 演示节奏：1200ms 一条太快——每条事实都可能触发一整套剧本，交叉过渡 900ms，
+ * 结果就是动作永远在"切"，观感极乱（用户实测反馈"动作非常违和"）。
+ * 放到 2600ms 让每个动作至少完整播一半再切。
+ */
+const DEFAULT_INTERVAL_MS = 2_600;
 const START_DELAY_MS = 400;
 
 type FactFactory = (now: number) => FactEvent;
@@ -178,6 +192,7 @@ export function createDemoInjector(deps: DemoInjectorDeps): DemoInjector {
   const clock = deps.clock ?? (() => Date.now());
   const intervalMs = deps.intervalMs ?? DEFAULT_INTERVAL_MS;
   const sequence = buildFactSequence();
+  const loop = deps.loop === true;
 
   let timer: NodeJS.Timeout | null = null;
   let index = 0;
@@ -186,10 +201,15 @@ export function createDemoInjector(deps: DemoInjectorDeps): DemoInjector {
   function emitNext(): void {
     if (!running) return;
     if (index >= sequence.length) {
-      timer = null;
-      running = false;
-      log.info('演示假事实序列已全部注入完毕', { count: sequence.length });
-      return;
+      if (!loop) {
+        timer = null;
+        running = false;
+        log.info('演示假事实序列已全部注入完毕', { count: sequence.length });
+        return;
+      }
+      // 循环模式：回到开头继续（先歇一轮间隔，别把总线打爆）。
+      index = 0;
+      log.info('演示假事实序列已打完，循环下一轮', { count: sequence.length });
     }
 
     const factory = sequence[index];
@@ -223,7 +243,7 @@ export function createDemoInjector(deps: DemoInjectorDeps): DemoInjector {
       if (running) return;
       running = true;
       index = 0;
-      log.info('演示注入器启动，将按固定顺序注入假事实', { count: sequence.length, intervalMs });
+      log.info('演示注入器启动，将按固定顺序注入假事实', { count: sequence.length, intervalMs, loop });
       timer = setTimeout(emitNext, START_DELAY_MS);
     },
 

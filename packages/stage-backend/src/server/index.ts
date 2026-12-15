@@ -53,6 +53,11 @@ export interface StageServerDeps {
   /** 事实日志是否开启，用于 HELLO.capabilities.features.factLog。 */
   factLogEnabled: boolean;
   backendVersion?: string;
+  /**
+   * 第三轮：任意合法 STAGE_EVENT（含 SETTINGS_CHANGED / 点击 / 拖拽 / 清场）都算用户活动，
+   * 用于重置空闲自演计时器。可选，旧调用方不传时行为不变。
+   */
+  onActivity?: () => void;
 }
 
 export interface StageServer {
@@ -91,7 +96,7 @@ function resolveBackendVersion(explicit: string | undefined): string {
   } catch {
     // 打包/分发布局变化时静默使用兜底版本。
   }
-  return '0.1.0';
+  return '0.2.0';
 }
 
 function translateListenError(err: unknown, host: string, port: number): Error {
@@ -110,6 +115,20 @@ function translateListenError(err: unknown, host: string, port: number): Error {
 export function createStageServer(deps: StageServerDeps): StageServer {
   const log = deps.log.child('server');
   const backendVersion = resolveBackendVersion(deps.backendVersion);
+
+  /**
+   * 是否记录前端上报的诊断快照。
+   *
+   * 前端每 1.5 秒报一条，平时不该写日志占盘；排查真机显示缺陷时才打开
+   * （环境变量 `STAGE_DIAG=1`）。用前现读进程环境，不写进配置契约。
+   */
+  const diagEnabled = (() => {
+    try {
+      return process.env.STAGE_DIAG === '1';
+    } catch {
+      return false;
+    }
+  })();
 
   let httpServer: HttpServer | null = null;
   let wss: WebSocketServer | null = null;
@@ -142,6 +161,15 @@ export function createStageServer(deps: StageServerDeps): StageServer {
           interruptibleBeats: true,
           // 事实日志是否落盘由启动开关决定（--no-fact-log 时为 false）。
           factLog: deps.factLogEnabled,
+          /**
+           * 诊断模式（`STAGE_DIAG=1`）：前端应当跑"右键菜单自动巡检"，
+           * 把每个菜单动作实际跑没跑出效果报回来。
+           *
+           * 为什么走 HELLO 而不是 URL 参数：前端读不到自己的进程环境变量，
+           * 而 URL 要靠 Rust 侧在页面 ready 之前改 —— 时序不可靠。
+           * 后端本来就给前端发 HELLO，这是最稳的通道。
+           */
+          diag: diagEnabled,
         },
       },
     };
@@ -249,15 +277,55 @@ export function createStageServer(deps: StageServerDeps): StageServer {
       return;
     }
 
+    /**
+     * ⚠️ 诊断上报**不算用户活动**。
+     *
+     * 踩过的坑（2026-12-13）：前端每 1.5 秒报一次 STAGE_DIAG，
+     * 而这里对**所有**合法 STAGE_EVENT 都调 `onActivity()`（重置空闲计时）
+     * ⇒ 空闲自演永远等不到"空闲"，一次都不触发。
+     *
+     * 诊断是机器噪声，不是人的动作。
+     */
+    if (msg.event !== 'STAGE_DIAG') {
+      // 任何合法用户事件都重置空闲自演计时（回调内部已容错，这里再兜一层）。
+      try {
+        deps.onActivity?.();
+      } catch (err) {
+        log.debug('onActivity 回调异常（已忽略）', { error: errorMessage(err) });
+      }
+      // 用户交互事件记一条：排查"点了没反应/反应不对"时，第一手证据是
+      // "事件到底有没有到后端、带的是哪个 actor"。
+      log.info('收到舞台事件', { event: msg.event, actor: msg.actor ?? null, actionId: msg.actionId ?? null });
+    }
+
     if (msg.event === 'SETTINGS_CHANGED') {
       const next = msg.payload?.settings;
       if (!next) {
         log.warn('SETTINGS_CHANGED 缺少 payload.settings，已忽略');
         return;
       }
+      // 注意：StageSettings 只有 5 个跨包字段，不含后端私有的顶层 llm 段。
+      // 防 llm 被冲掉由 settings 持久化层负责：写盘时读回原 JSON 合并未知键（含 llm）。
       // settings.set 内部会再做一次 isStageSettings 校验，非法则原样返回。
       const accepted = deps.settings.set(next);
       deps.bus.emitSettings(accepted, 'changed');
+      return;
+    }
+
+    // 诊断上报（2026-12-13）：前端把运行时状态报回来，只落日志。
+    //
+    // 为什么需要它：Tauri 舞台是**透明无边框的 WebView2 窗口**，
+    // 受限桌面会话里 `CopyFromScreen` 截到纯白、`PrintWindow` 返回 false，
+    // 真机上的显示缺陷没法靠截图取证 —— 只能让前端自己说它看到了什么。
+    //
+    // 放在 director 之前：诊断不是用户交互，不该触发剧本/冷却逻辑。
+    //
+    // 默认**丢弃**：前端每 1.5 秒报一条，平时不该写日志占盘。
+    // 排查时用环境变量 `STAGE_DIAG=1` 打开后端这一侧。
+    if (msg.event === 'STAGE_DIAG') {
+      if (diagEnabled) {
+        log.info('舞台诊断', { diag: msg.payload?.diag ?? null });
+      }
       return;
     }
 
@@ -377,6 +445,15 @@ export function createStageServer(deps: StageServerDeps): StageServer {
           log.warn('丢弃未通过校验的 PLAY_SCRIPT（bus 通道）');
           return;
         }
+        // 播出去的每一场都记一行：谁上场、第一句说了什么。
+        // "小剧场到底演没演"只认这条日志，不认推测。
+        log.info('下发给前端剧本', {
+          scriptId: script.scriptId,
+          mode: script.mode,
+          cast: script.cast,
+          lineCount: script.timeline.filter((b) => typeof b.bubble === 'string' && b.bubble.length > 0).length,
+          firstLine: script.timeline.find((b) => typeof b.bubble === 'string' && b.bubble.length > 0)?.bubble ?? null,
+        });
         broadcastToFrontend(script);
       }),
     );

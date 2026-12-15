@@ -1,8 +1,11 @@
 /**
  * 剧本编剧（script-writer）。
  *
- * 本期只做**模板版**（createTemplateScriptWriter），纯本地、零 Token、确定性输出；
- * LLM 版只保留接口，createLlmScriptWriter 调用即抛错，避免误以为后端在偷偷调模型。
+ * - createTemplateScriptWriter：模板版，纯本地、零 Token、确定性输出（离线可用，也是最终兜底）；
+ * - createLlmScriptWriter：第三轮接入的可插拔 LLM 版（异步），内部走
+ *   llm-script.ts 的「严格 JSON → 守卫 → 重试一次 → 失败回退模板」链路。
+ *   它是 async 的，不实现同步 ScriptWriter 接口；空闲调度器用「预生成 + 排队」桥接，
+ *   不把 write() 改成 Promise 去污染同步事实管线。
  *
  * 硬约定（契约 5.4）：
  * - 台词里的文件名、行号、数字、未读条数只能来自 FactEvent.fields，缺字段用中性措辞，绝不编造；
@@ -19,6 +22,18 @@ import { buildScript } from './timeline';
 import type { ScriptWriter } from './types';
 
 export type { ScriptWriteInput, ScriptWriter } from './types';
+export { buildCustomIdleScript, type CustomIdleLine } from './timeline';
+export {
+  createLlmScriptGenerator,
+  buildIdleMessages,
+  parseStrictJson,
+  normalizeModelLines,
+  MAX_LINE_CHARS,
+  MAX_LINES,
+  type LlmGenerateContext,
+  type LlmScriptGenerator,
+  type LlmScriptGeneratorDeps,
+} from './llm-script';
 
 /** 模板版编剧：纯本地、零 Token、确定性输出。 */
 export function createTemplateScriptWriter(): ScriptWriter {
@@ -29,16 +44,9 @@ export function createTemplateScriptWriter(): ScriptWriter {
   };
 }
 
-export interface LlmScriptWriterOptions {
-  endpoint?: string;
-  model?: string;
-  timeoutMs?: number;
-}
-
 /**
- * LLM 版编剧：本期**不实现**，仅保留接口。调用即抛错，
- * 以免有人误以为后端已经在偷偷调模型。
+ * LLM 版编剧（第三轮实现）。
+ * 名字保留自早期 stub；返回的是异步生成器而非同步 ScriptWriter，
+ * 调用方（idle-stage）负责预生成、排队与同步播出。
  */
-export function createLlmScriptWriter(_options: LlmScriptWriterOptions): ScriptWriter {
-  throw new Error('LLM script-writer 本期未实现（仅保留接口）');
-}
+export { createLlmScriptGenerator as createLlmScriptWriter } from './llm-script';

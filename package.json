@@ -1,8 +1,8 @@
 {
   "name": "dsh-desktop-stage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "桌面多 Agent 剧场系统（Desktop Multi-Agent Stage）— 后端独立进程 + 共享协议",
+  "description": "Prompt Players - a local desktop multi-agent theater with an independent backend and shared protocol",
   "license": "MIT",
   "workspaces": [
     "packages/protocol",

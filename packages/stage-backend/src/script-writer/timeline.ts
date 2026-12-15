@@ -379,6 +379,59 @@ export function buildTimeline(input: ScriptWriteInput): BuiltTimeline {
   return { timeline, cast, totalMs };
 }
 
+/**
+ * 第三轮新增：把 LLM 产出的「台词行」拼成合法的 solo_idle 剧本。
+ *
+ * 不另造一套结构：复用本文件的 makeBeat / idleAction / 词表 / slot 约定，
+ * 动作与站位仍由后端确定性生成，模型只负责「谁说什么」。
+ * 调用方（llm-script.ts）必须在组装后再用 isPlayScriptMessage 做一次最终守卫。
+ */
+export interface CustomIdleLine {
+  actor: ActorId;
+  text: string;
+}
+
+export function buildCustomIdleScript(opts: {
+  scriptId: string;
+  settings: StageSettings;
+  lines: readonly CustomIdleLine[];
+  contextRef: string;
+}): PlayScriptMessage {
+  const specs: BeatSpec[] = opts.lines.map((line, i) => ({
+    actor: line.actor,
+    action: idleAction(line.actor),
+    atMs: i * 1800,
+    durationMs: DEFAULT_BEAT_MS,
+    bubble: line.text,
+    // 空闲自演不是高危红线：grok 按设计可以夸张/造谣，与模板 idle 口径一致（不“修”它）。
+    isBluff: line.actor === 'grok' ? true : undefined,
+  }));
+
+  // 静音模式：与 buildTimeline 一致，剥离 bubble（动作照常）。
+  const silent = opts.settings.silentMotionOnly === true;
+  const timeline: TimelineBeat[] = specs.map((s) => {
+    const beat = makeBeat(s);
+    if (silent) delete beat.bubble;
+    return beat;
+  });
+
+  // cast 严格等于 timeline 中出现的 actor 集合（按首次出现顺序）。
+  const cast: ActorId[] = [];
+  for (const b of timeline) if (!cast.includes(b.actor)) cast.push(b.actor);
+
+  return {
+    type: 'PLAY_SCRIPT',
+    scriptId: opts.scriptId,
+    mode: 'solo_idle',
+    priority: 'low',
+    preempt: 'queue',
+    autoDismissMs: 5500,
+    cast,
+    timeline,
+    contextRef: opts.contextRef,
+  };
+}
+
 /** 组装最终 PLAY_SCRIPT 消息。 */
 export function buildScript(input: ScriptWriteInput): PlayScriptMessage {
   const { timeline, cast, totalMs } = buildTimeline(input);

@@ -2,7 +2,7 @@
 
 > 对应 `docs/ROUND2-CONTRACT.md` 第二轮任务五（§5 第 105–128 行）。
 > 本文只描述**窗口层**（已实现）与它和**角色加载层**（子代理 A）、**时间轴播放层**（MainAgent）的边界。
-> 所有路径相对仓库根 `C:\zgl\2agent\dsh-desktop-stage`。
+> 所有路径相对仓库根 `<仓库根>`。
 >
 > **验证状态（2026-12-11 19:29 实跑）**：纯 TS 逻辑 `tsc --noEmit` 通过（exit 0），
 > `test/window-*.test.ts` 9 个文件 / 70 个用例全绿。**Tauri 壳未编译、窗口未运行，
@@ -295,7 +295,7 @@ export interface StagePlayer {
 
 ## 9. 自检：实跑过什么（命令 + 关键输出）
 
-工作目录：`C:\zgl\2agent\dsh-desktop-stage`（PowerShell 7.6.4；本机 Bash 不可用）。
+工作目录：`<仓库根>`（PowerShell 7.6.4；本机 Bash 不可用）。
 
 ### 9.1 类型检查（实跑通过）
 

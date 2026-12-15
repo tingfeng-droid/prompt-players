@@ -6,7 +6,7 @@
 
 ## 0. 现状与硬边界（所有子代理共同遵守）
 
-- 仓库：`C:\zgl\2agent\dsh-desktop-stage`；Windows + PowerShell 7.6.4；Node v22.23.2；**Bash 不可用**。
+- 仓库：`<仓库根>`；Windows + PowerShell 7.6.4；Node v22.23.2；**Bash 不可用**。
 - **本机没有 rustc / cargo**（已实查）。Tauri 窗口层只能写代码，**不能编译、不能运行验证**——必须如实报告。
 - `packages/stage-overlay/src/actors/**` 是**美术定稿目录**：**不许修改、不许删除、不许往里加文件**（包括 manifest）。
   用户还在继续加动作差分帧，任何清单都必须**按目录扫描生成**，不能写成封闭清单。

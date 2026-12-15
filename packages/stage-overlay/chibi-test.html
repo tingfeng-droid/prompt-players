@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Q 版 3D 跑通验证</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #14161c;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+      #hud {
+        position: fixed;
+        left: 12px;
+        top: 10px;
+        z-index: 2;
+        font: 12px/1.6 Consolas, 'Courier New', monospace;
+        color: #9fe6ff;
+        white-space: pre;
+        text-shadow: 0 0 6px #000;
+      }
+      #fps {
+        position: fixed;
+        right: 12px;
+        bottom: 10px;
+        z-index: 2;
+        font: 13px monospace;
+        color: #0a7;
+        text-shadow: 0 0 6px #000;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud"></div>
+    <div id="fps"></div>
+    <script type="module" src="./chibi-test.ts"></script>
+  </body>
+</html>

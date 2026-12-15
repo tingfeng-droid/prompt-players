@@ -23,7 +23,7 @@ import type { ActorId } from '@dsh-stage/protocol';
 import defaultManifestJson from '../actors.manifest.json';
 
 /** 前端默认渲染尺寸（px）。契约冻结值，不要修改。 */
-export const DEFAULT_RENDER_SIZE_PX = 110 as const;
+export const DEFAULT_RENDER_SIZE_PX = 140 as const;
 
 export type ActorSlot = 1 | 2 | 3 | 4 | 5 | 6;
 

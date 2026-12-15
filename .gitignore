@@ -7,10 +7,22 @@ dist/
 coverage/
 .vitest/
 
-# Rust 编译产物（src-tauri/target，本机 6.2 GB）
+# Rust 编译产物（src-tauri/target 体积较大）
 target/
 *.exe
 *.pdb
 *.rlib
 *.d
 
+# 本地运行日志
+/logs/
+/_setup_logs/
+
+# 3D 模型与 Release 素材打包产物：素材不按代码 MIT 分发
+/packages/stage-overlay/public/models/
+/dist-assets/
+/release-assets/
+
+# 2D 角色 PNG 只保留在本地工作区并通过非商用素材包分发，不进入代码 Git。
+# 已用 git rm --cached 停止跟踪；Git 历史提交中的旧文件需在公开推送前另行评估。
+/packages/stage-overlay/src/actors/**/*.png

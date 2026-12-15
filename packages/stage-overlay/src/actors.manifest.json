@@ -32,6 +32,13 @@
           "sha256": "6879fbbbdb7e5378824242747959264c9f36b639441e704a0e675f475e48e21e",
           "width": 256,
           "height": 256
+        },
+        "talk": {
+          "file": "actors/claude/talk.png",
+          "bytes": 38064,
+          "sha256": "147cd6b726594b938112a2c2858286205d333e054bd71be8f15ac95265048e94",
+          "width": 256,
+          "height": 256
         }
       }
     },
@@ -72,6 +79,13 @@
           "sha256": "842bec6cf4aebbeb96f88dd08453f70e3a896e0d5609abdf142339d92e348730",
           "width": 256,
           "height": 256
+        },
+        "talk": {
+          "file": "actors/deepseek/talk.png",
+          "bytes": 37542,
+          "sha256": "e54606bf6dbf43194ff63b523ee5f4c7b517e0b7d207532cf5be0c83a030ff11",
+          "width": 256,
+          "height": 256
         }
       }
     },
@@ -98,6 +112,13 @@
           "sha256": "ed453e2ec2136b7c24d37f65a3faba72323395cdec47bc034f91ec13e6880909",
           "width": 256,
           "height": 256
+        },
+        "talk": {
+          "file": "actors/gemini/talk.png",
+          "bytes": 48798,
+          "sha256": "3d4acbf0c890a2a270948d1fe57d037389d65112fb453bf00382e7c4bf978530",
+          "width": 256,
+          "height": 256
         }
       }
     },
@@ -122,6 +143,20 @@
           "file": "actors/gpt/idle_clipboard.png",
           "bytes": 36050,
           "sha256": "1caebe01ecf27e9aef15455e940992f1ca2f573f0f1452af7db152fd268fc52e",
+          "width": 256,
+          "height": 256
+        },
+        "blink": {
+          "file": "actors/gpt/blink.png",
+          "bytes": 35990,
+          "sha256": "d5c27acab3c8d508d66a13ec3de81ace62b7b13e465eb8967da405ddfb6b9d86",
+          "width": 256,
+          "height": 256
+        },
+        "talk": {
+          "file": "actors/gpt/talk.png",
+          "bytes": 36122,
+          "sha256": "0b52ad62be7ec070592293beaf742041389d4edb1410db2b6775ae2707a8a896",
           "width": 256,
           "height": 256
         }
@@ -164,6 +199,13 @@
           "sha256": "abe08a40d99c93ac5d6cdacf73fc7ae3934648252df5e4c1686ea24b122a5bed",
           "width": 256,
           "height": 256
+        },
+        "talk": {
+          "file": "actors/grok/talk.png",
+          "bytes": 48854,
+          "sha256": "223df322fb6742431be4c31de827ed5a806d5484dfa94011bc0bab4082ed84bb",
+          "width": 256,
+          "height": 256
         }
       }
     },
@@ -188,6 +230,13 @@
           "file": "actors/qwen/idle_fan.png",
           "bytes": 37700,
           "sha256": "bd47a4a94cf171e9fd3b90bb4be793a24b1241a94ce15c8201257749173ee713",
+          "width": 256,
+          "height": 256
+        },
+        "talk": {
+          "file": "actors/qwen/talk.png",
+          "bytes": 38630,
+          "sha256": "743865b54c1c9d42bda8e77e1ca3a63e01596c1b1ff7f210bfb0fe4ae91ef0a2",
           "width": 256,
           "height": 256
         }

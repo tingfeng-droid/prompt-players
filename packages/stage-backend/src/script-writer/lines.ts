@@ -36,6 +36,18 @@ function joinParts(parts: Array<string | null | undefined>): string {
   return parts.filter((p): p is string => typeof p === 'string' && p.length > 0).join('，');
 }
 
+/**
+ * 同义句随机挑一句（2026-12-14 用户要求"给各个角色加更多台词"）。
+ *
+ * ⚠️ 只用在**不依赖事实字段**的位置（打招呼、场景切换、兜底）。
+ * 带数字/文件名/错误类型的句子必须由 `fields.ts` 的片段拼出来，
+ * 不能塞进这里——那会把"只播报能确认的事实"这条红线破坏掉。
+ */
+function pickStr(...variants: string[]): string {
+  if (variants.length === 0) return '';
+  return variants[Math.floor(Math.random() * variants.length)];
+}
+
 // ───────────────────────── gpt：条理化真话锚点 ─────────────────────────
 
 /** 只从真实字段组装「第一/第二」要点；没有任何可核实数据时返回空数组。 */
@@ -68,12 +80,39 @@ const CN_CARDINALS = ['零', '一', '二', '三', '四', '五', '六', '七', '�
 
 function gptLine(ctx: LineContext): string {
   const { view: v, kind } = ctx;
+  // 点击/空闲闲聊没有可核实字段，不能按"播报事实"的模板套，
+  // 否则每次点他都听到"目前没有可核实的数据"，像台坏掉的复读机。
+  if (kind === 'USER_INTERACTION') {
+    if (v.droppedText !== null)
+      return pickStr(
+        '收到，我先把它归类：这条由 dsh 归档，我不替你解读。',
+        '内容已记录，归档交给 dsh；需要我列要点再说。',
+        '这条我收下了，先存着，不急着下结论。',
+      );
+    return pickStr(
+      '我在。要结论的话，先给我可核实的信息。',
+      '先说目标，再说做法，最后说验收——三步。',
+      '你的需求我记下了，目前还差一个明确的范围。',
+      '我这边随时可以开工，前提是口径先对齐。',
+      '有理有据我才开口，没数据我就先听着。',
+      '有事说事，我按优先级给你排。',
+      '我先把这条归类，再给你答复。',
+      '结论可以等，方向不能错。',
+    );
+  }
   const points = gptPoints(v, kind);
   if (points.length === 0) {
-    return '综上所述，目前没有可核实的具体数据，我只播报能确认的事实，不替谁猜。';
+    return pickStr(
+      '综上所述，目前没有可核实的具体数据，我只播报能确认的事实，不替谁猜。',
+      '结论：暂时没有可核实的信息，等数据到了我再说话。',
+      '我不猜。现在能确认的只有"还没有可确认的信息"这一条。',
+    );
   }
   if (points.length === 1) {
-    return `综上所述，真实情况只有一点：${points[0]}。`;
+    return pickStr(
+      `综上所述，真实情况只有一点：${points[0]}。`,
+      `只有一条可核实的信息：${points[0]}。`,
+    );
   }
   const enumerated = points
     .map((p, i) => `${CN_ORDINALS[i] ?? `第${i + 1}`}，${p}`)
@@ -110,14 +149,43 @@ function deepseekLine(ctx: LineContext): string {
       return `第一次没过去？没事，我再扒口米饭${attempt ? `，${attempt}` : ''}，换个法子试试！`;
     }
     case 'WINDOW_SCENE_CHANGED':
-      return `嗯？切到${sceneLabel(v.scene)}了，我继续守着我的米饭碗。`;
+      return pickStr(
+        `嗯？切到${sceneLabel(v.scene)}了，我继续守着我的米饭碗。`,
+        `换到${sceneLabel(v.scene)}啦，我先扒两口压压惊。`,
+        `${sceneLabel(v.scene)}……好，我边吃边看。`,
+      );
     case 'LATE_NIGHT_ACTIVE':
-      return `都这个点了还在忙，米饭都凉啦，先歇会儿吧呜……`;
+      return pickStr(
+        '都这个点了还在忙，米饭都凉啦，先歇会儿吧呜……',
+        '这个点还不睡？我这碗饭都放凉了。',
+        '夜深了，胃和眼睛都该下班了。',
+      );
     case 'USER_INTERACTION':
-      if (v.droppedText !== null) return `收到！我这就张嘴把它吞下去，交给 dsh 归档！`;
-      return `呜？你点我啦？我在呢，米饭给你留一口！`;
+      if (v.droppedText !== null)
+        return pickStr(
+          '收到！我这就张嘴把它吞下去，交给 dsh 归档！',
+          '这口我咬住了，交给 dsh 收好。',
+          '嗯，咽下去了，归档的活儿交给 dsh。',
+        );
+      return pickStr(
+        '呜？你点我啦？我在呢，米饭给你留一口！',
+        '诶，戳我干嘛，先说好我只听工单的。',
+        '在在在，饭可以晚点吃，你说。',
+        '我这碗还没扒完呢，你说，我听着。',
+        '叫我？先说好，加活儿得加饭。',
+        '来了来了，筷子先放下。',
+        '我在这儿，碗也在，你说吧。',
+        '轻点戳，饭要洒了。',
+      );
     default:
-      return `我在呢，先让我扒口米饭想想……`;
+      return pickStr(
+        '我在呢，先让我扒口米饭想想……',
+        '让我把这口饭咽下去再说话。',
+        '别急，我边吃边琢磨。',
+        '这活儿我接得住，就是得先吃一口。',
+        '巡街呢，有事你喊一嗓子。',
+        '安静点好，安静点我能多吃两口。',
+      );
   }
 }
 
@@ -143,13 +211,38 @@ function claudeLine(ctx: LineContext): string {
       return `非常抱歉打扰一下，任务已完工${test ? `，${test}` : ''}，建议再做一次回归确认。`;
     }
     case 'WINDOW_SCENE_CHANGED':
-      return `切到${sceneLabel(v.scene)}啦，我来陪你一起专注。`;
+      return pickStr(
+        `切到${sceneLabel(v.scene)}啦，我来陪你一起专注。`,
+        `现在是${sceneLabel(v.scene)}，需要我把注意事项再念一遍吗？`,
+        `${sceneLabel(v.scene)}，我先确认一下有没有遗漏。`,
+      );
     case 'LATE_NIGHT_ACTIVE':
-      return `非常抱歉打扰一下，夜深了，建议先休息，剩下的明天再处理也不迟。`;
+      return pickStr(
+        '非常抱歉打扰一下，夜深了，建议先休息，剩下的明天再处理也不迟。',
+        '抱歉，这个点了，我还是要提醒你早点睡。',
+        '今天先到这里吧，明天状态会更好。',
+      );
     case 'USER_INTERACTION':
-      return `非常抱歉打扰一下，我在这里，有什么需要我先帮你梳理的吗？`;
+      // 点一下角色是最频繁的交互：这里必须给多句，单句会让用户觉得"点了永远是这一句"。
+      return pickStr(
+        '非常抱歉打扰一下，我在这里，有什么需要我先帮你梳理的吗？',
+        '打扰一下，我在。要不要先把当前任务列一下？',
+        '抱歉打断你，我在旁边看着，有风险我会提醒。',
+        '打扰一下，需要我复核哪一步？',
+        '抱歉，我先问一句：这一步你确认过了吗？',
+        '我在。真要动手，我陪你一起，但先说好退路。',
+        '打扰一下，我来不是为了拦你，是想帮你兜底。',
+        '抱歉多嘴：能回滚的改动，才算稳的改动。',
+      );
     default:
-      return `非常抱歉打扰一下，我在这里，有什么需要我先帮你梳理的吗？`;
+      return pickStr(
+        '非常抱歉打扰一下，我在这里，有什么需要我先帮你梳理的吗？',
+        '我在，别急，我们一步一步来。',
+        '我在的，需要我做什么直接说。',
+        '我把手头的检查做完了，随时可以接。',
+        '要不要我先写个清单？',
+        '我先守着，你忙你的。',
+      );
   }
 }
 
@@ -178,14 +271,43 @@ function geminiLine(ctx: LineContext): string {
     case 'RETRY_PIVOT':
       return `极其极其有勇气的重试！换个新方案，我又能摇着尾巴冲啦！`;
     case 'WINDOW_SCENE_CHANGED':
-      return `极其极其专注的${sceneLabel(v.scene)}时间！我在旁边给你加油！`;
+      return pickStr(
+        `极其极其专注的${sceneLabel(v.scene)}时间！我在旁边给你加油！`,
+        `哇，切到${sceneLabel(v.scene)}了，我尾巴跟着一起摇！`,
+        `${sceneLabel(v.scene)}！这段我要记下来！`,
+      );
     case 'LATE_NIGHT_ACTIVE':
-      return `极其极其晚啦！眼睛都要睁不开了，快去睡嘛！`;
+      return pickStr(
+        '极其极其晚啦！眼睛都要睁不开了，快去睡嘛！',
+        '这个点了还在弄？连我的星光都困了！',
+        '再不睡，明天一整天都要打哈欠啦！',
+      );
     case 'USER_INTERACTION':
-      if (v.droppedText !== null) return `哇！这个我也能吞！极其极其干脆地交给 dsh 归档！`;
-      return `极其极其开心你点我！我尾巴都要摇成小风扇啦！`;
+      if (v.droppedText !== null)
+        return pickStr(
+          '哇！这个我也能吞！极其极其干脆地交给 dsh 归档！',
+          '极其极其香！这份我一口吞，归档交给 dsh！',
+          '吞下去啦！肚子和 dsh 各存一份！',
+        );
+      return pickStr(
+        '极其极其开心你点我！我尾巴都要摇成小风扇啦！',
+        '诶嘿，被你发现了！我在这儿呢！',
+        '叫我干嘛叫我干嘛？我正好闲着！',
+        '极其极其欢迎！我把星光让给你一点！',
+        '点一下我就亮一下，你不信再点！',
+        '我在我在！刚才在数星星！',
+        '极其极其想跟你玩，但正事也得说！',
+        '来啦来啦，尾巴先摇为敬！',
+      );
     default:
-      return `极其极其欢迎！有新线索记得叫我！`;
+      return pickStr(
+        '极其极其欢迎！有新线索记得叫我！',
+        '我随时准备整点新花样！',
+        '有活儿就喊我，我尾巴先摇为敬！',
+        '安静得我都要睡着了！',
+        '我脑子里刚闪过一个彩蛋！',
+        '就这样待着也挺好，我摇尾巴陪你！',
+      );
   }
 }
 
@@ -205,20 +327,52 @@ function qwenLine(ctx: LineContext): string {
     case 'APP_UNREAD_CHANGED':
       return `呵呵，又是消息提示，先让 gpt 数数到底几条，别被 grok 吓着。`;
     case 'LATE_NIGHT_ACTIVE':
-      return `夜深啦，扇子都摇不动咯，这事儿说白了就是该歇歇了，明日再战不迟。`;
+      return pickStr(
+        '夜深啦，扇子都摇不动咯，这事儿说白了就是该歇歇了，明日再战不迟。',
+        '这都几点了，依我看呐，先睡吧，事儿跑不了。',
+        '熬夜伤身，我扇子都替你心疼。',
+      );
     case 'TASK_COMPLETED': {
       const test = testPhrase(v);
-      return `呵呵，这事儿说白了就是活儿干完了${test ? `，${test}` : ''}，大家可以收工啦。`;
+      return pickStr(
+        `呵呵，这事儿说白了就是活儿干完了${test ? `，${test}` : ''}，大家可以收工啦。`,
+        `你看，做完了${test ? `，${test}` : ''}，早说没那么难吧。`,
+      );
     }
     case 'TASK_STARTED':
-      return `依我看呐，先把要改的模块理清楚，再动手不迟。`;
+      return pickStr(
+        '依我看呐，先把要改的模块理清楚，再动手不迟。',
+        '开工啦？那先喝口水再上手。',
+        '慢慢来，别一上来就莽。',
+      );
     case 'RETRY_PIVOT':
       return `呵呵，换条路子也是本事，这事儿说白了就是此路不通换彼路。`;
     case 'USER_INTERACTION':
-      if (v.droppedText !== null) return `依我看呐，先把东西收好归档，再慢慢消化不迟。`;
-      return `依我看呐，先把真实情况弄明白，再听热闹也不迟。`;
+      if (v.droppedText !== null)
+        return pickStr(
+          '依我看呐，先把东西收好归档，再慢慢消化不迟。',
+          '收好了收好了，交给 dsh 归着，别弄丢。',
+          '这物件我替你搁好了，用的时候再找。',
+        );
+      return pickStr(
+        '依我看呐，先把真实情况弄明白，再听热闹也不迟。',
+        '在呢在呢，有事慢慢说。',
+        '叫我就是信我，说吧。',
+        '别急，先坐下，喝口水再讲。',
+        '我扇子摇着呢，你讲，我听着。',
+        '这事儿说白了，你不说我才最着急。',
+        '来，先说最要紧的那句。',
+        '我瞧你脸色不太好，先歇口气。',
+      );
     default:
-      return `依我看呐，先把真实情况弄明白，再听热闹也不迟。`;
+      return pickStr(
+        '依我看呐，先把真实情况弄明白，再听热闹也不迟。',
+        '别慌，天塌不下来。',
+        '我这扇子摇着呢，你说，我听着。',
+        '安静点好，正好歇歇。',
+        '忙归忙，水别忘了喝。',
+        '有事儿喊一声，我就在旁边。',
+      );
   }
 }
 
@@ -241,21 +395,54 @@ function grokLine(ctx: LineContext): string {
     }
     case 'LATE_NIGHT_ACTIVE': {
       const hour = v.localHour !== null ? `都${v.localHour}点了` : '这个点';
-      return `不会吧不会吧，${hour}还在写 Bug？我看你是要住公司啦～`;
+      return pickStr(
+        `不会吧不会吧，${hour}还在写 Bug？我看你是要住公司啦～`,
+        `${hour}还不睡？你不是要猝死，你是要升职～`,
+        `${hour}了还在改代码，这活儿给你干成信仰了～`,
+      );
     }
     case 'TASK_COMPLETED':
-      return `切，这才哪儿到哪儿，我赌明天还得返工，走着瞧～`;
+      return pickStr(
+        '切，这才哪儿到哪儿，我赌明天还得返工，走着瞧～',
+        '完了？我不信，你等着，早晚出事儿～',
+        '行吧，这次算你走运。',
+      );
     case 'TASK_STARTED':
-      return `哟，又开工啦？我赌这次肯定要出大新闻～`;
+      return pickStr(
+        '哟，又开工啦？我赌这次肯定要出大新闻～',
+        '开工？我先把话放这儿：必翻车～',
+        '又要大干一场了？我搬个板凳看着～',
+      );
     case 'RETRY_PIVOT':
       return `换方案？我看是上一个方案已经炸穿了吧～`;
     case 'CLIPBOARD_LONG_CONTENT':
       return `这么长？我赌里面全是让人头大的东西，快让 gpt 念给你听～`;
     case 'USER_INTERACTION':
-      if (v.droppedText !== null) return `哟，投喂是吧？我先替你吓唬吓唬它，再让 gemini 吞掉～`;
-      return `哟，点我干嘛？是不是想让我再吓唬你两句？`;
+      if (v.droppedText !== null)
+        return pickStr(
+          '哟，投喂是吧？我先替你吓唬吓唬它，再让 gemini 吞掉～',
+          '这玩意儿也敢递过来？行，我笑纳了～',
+          '我收下了，别问我拿去干嘛～',
+        );
+      return pickStr(
+        '哟，点我干嘛？是不是想让我再吓唬你两句？',
+        '点我？我可不会说好听的～',
+        '哟，找我？先说好，我嘴里没实话～',
+        '点我有啥用，我又不干活～',
+        '你这一下，点得我斧头都痒了～',
+        '想听真话还是想听好听的？我只会前一句。',
+        '别点了，再点我就开始编了～',
+        '我就站这儿，看你们忙～',
+      );
     default:
-      return `嘿嘿，热闹不嫌事大，我先拱个火再说～`;
+      return pickStr(
+        '嘿嘿，热闹不嫌事大，我先拱个火再说～',
+        '没事？没事我编一个给你听～',
+        '都别忙了，听我说两句“真的”～',
+        '安静，我在等一个能吹的素材～',
+        '你们这进度，够我笑一天～',
+        '有我在这儿，气氛就不会太正经～',
+      );
   }
 }
 

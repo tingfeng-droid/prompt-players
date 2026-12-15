@@ -38,6 +38,16 @@ export interface BackendCapabilities {
     interruptibleBeats: boolean;
     /** 后端是否把 FactEvent 落盘（隐私相关，见 README）。 */
     factLog: boolean;
+    /**
+     * 诊断模式（2026-12-13）：后端以 `STAGE_DIAG=1` 启动时为 true。
+     *
+     * 前端据此跑"右键菜单自动巡检"——把每个菜单动作真的跑一遍并把结果报回来。
+     * 存在的理由：受限桌面会话里截不到屏、也点不到窗口里的右键菜单，
+     * "菜单项点了有没有反应"没法靠人工点击验证。
+     *
+     * ⚠️ 开启后前端会**主动切角色、主动播动作**（有副作用），所以默认 false。
+     */
+    diag: boolean;
   };
 }
 

@@ -44,7 +44,7 @@ dsh Electron 主进程（Cordis 宿主）
 > `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\app.asar`（约 199 MB，21722 个条目）。
 > 下文所有 `asar:` 路径均指 **app.asar 内部虚拟路径**，行号为调研时（dsh nightly，应用资源版本
 > ProductVersion 0.2.2.0 / FileVersion 0.2.2-rc.5；nightly 通道）提取出的源码行号。nightly 会变，行号可能漂移。
-> 调研用的只读解析器与提取子集在仓库外 `C:\zgl\2agent\_tmp_stage\`（可删，非交付物）。
+> 调研用的只读解析器与提取子集在仓库外 `<仓库外临时目录>\`（可删，非交付物）。
 
 ### 2.1 入口形态：`export function apply(ctx, config)`（原文）
 
@@ -369,7 +369,21 @@ unreadCount, localHour, idleMinutes, actor, actionId, droppedText, userPrompt
 
 ---
 
-## 5. 安装步骤（**只写步骤，本次未执行**）
+## 5. 安装步骤
+
+> **本文档里的 `<仓库根>` 指你把本仓库 clone 到的那个目录的绝对路径。**
+> 不同机器不一样（开发机、CI、别人的机器各不相同），所以文档一律写占位符，
+> **照抄命令前先换成你自己的真实路径。**
+>
+> ⚠️ **安装会把绝对路径写进 dsh profile**，这一点跨机器必然不同：
+> `plugin_manager install_bundle` 之后，`~/.dsh/profiles/<profile>/package.json` 的
+> `dependencies` 会出现一条
+> `"@dsh-stage/dsh-plugin-stage": "link:<仓库根绝对路径>/packages/dsh-plugin-stage"`，
+> 且 `node_modules/@dsh-stage/dsh-plugin-stage` 是指向该路径的**目录链接（不是拷贝）**。
+>
+> 后果：仓库 clone 到新位置后，profile 里那条 `link:` 仍指向**旧路径**，插件会加载失败
+> 或加载到旧代码。处置：在新机器上**重装一次**（`plugin_manager remove_bundle` 再
+> `install_bundle`），让 link 指向新的仓库位置；**不要手工编辑 profile 里的文件**。
 
 > 按任务约束，本仓库**不会**把插件装进 dsh。以下为交付给用户的操作手册；
 > 安装/启用属于 dsh 内操作，需要用户本人在 dsh UI 或其 `plugin_manager` 工具中完成。
@@ -377,7 +391,7 @@ unreadCount, localHour, idleMinutes, actor, actionId, droppedText, userPrompt
 ### 5.1 先构建（本地目录安装链接的是 checkout，`main` 指向 `dist/index.js`）
 
 ```powershell
-cd C:\zgl\2agent\dsh-desktop-stage
+cd <仓库根>
 npx tsc -b packages/dsh-plugin-stage
 # 或：npm run build -w @dsh-stage/dsh-plugin-stage
 # 确认产物存在：packages\dsh-plugin-stage\dist\index.js
@@ -389,7 +403,7 @@ npx tsc -b packages/dsh-plugin-stage
 ### 5.2 安装到 dsh（二选一，由用户操作）
 
 - **方式 A（UI，推荐）**：打开 dsh → 插件 / Plugins 页 → **Add plugin / 添加插件** →
-  选择本地目录 `C:\zgl\2agent\dsh-desktop-stage\packages\dsh-plugin-stage`
+  选择本地目录 `<仓库根>\packages\dsh-plugin-stage`
   （含 `package.json` 与 `cordis.patch.yml` 的包根）。依据 `plugin-development.md:5` 与 `host-plugin.md:36`
   （本地目录安装为链接 checkout）。
 - **方式 B（plugin_manager 工具）**：在 dsh 内调用 `plugin_manager` 的 `install_bundle`，
@@ -419,7 +433,7 @@ npx tsc -b packages/dsh-plugin-stage
 
 ### 6.1 第二轮（2026-12-11）已实际跑通（不依赖 dsh）
 
-以下命令均在仓库根 `C:\zgl\2agent\dsh-desktop-stage`、PowerShell 7.6.4、Node v22.23.2 实跑：
+以下命令均在仓库根 `<仓库根>`、PowerShell 7.6.4、Node v22.23.2 实跑：
 
 - 类型检查/构建：`npx tsc -b packages/protocol packages/dsh-plugin-stage`（含 `--force` 全量重建）→ **exit 0**，
   产出 ESM `dist/*.js`（含新增 `whitelist.js` / `backfill.js`）；`dist/*.js` 中**无**
@@ -447,7 +461,7 @@ npx tsc -b packages/dsh-plugin-stage
 
 ### 6.1.1 第一轮历史冒烟（本轮未复跑，仅存档）
 
-- 第一轮曾用仓库外临时脚本 `C:\zgl\2agent\_tmp_stage\smoke.mjs`（假 Cordis ctx + 本地 `ws` 服务端）
+- 第一轮曾用仓库外临时脚本 `<仓库外临时目录>\smoke.mjs`（假 Cordis ctx + 本地 `ws` 服务端）
   跑过 32 项断言；**第二轮改动后未复跑该脚本**，其结论不代表当前代码，当前以 §6.1 的 vitest 为准。
 
 ### 6.2 「asar 原文读到」与「我的推测/设计选择」的区分

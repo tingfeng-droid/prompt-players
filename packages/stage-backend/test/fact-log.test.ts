@@ -24,6 +24,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createFactLog,
+  DEFAULT_FACT_LOG_MAX_AGE_DAYS,
   DEFAULT_FACT_LOG_MAX_ENTRIES,
   defaultFactLogFile,
   type FactLog,
@@ -288,5 +289,117 @@ describe('fact-log 隐私边界', () => {
     expect(line).not.toHaveProperty('messages');
     expect(line).not.toHaveProperty('prompt');
     expect(line).not.toHaveProperty('conversation');
+  });
+});
+
+describe('fact-log 按保留天数清理（2026-12-13 加）', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('默认保留 7 天', () => {
+    expect(DEFAULT_FACT_LOG_MAX_AGE_DAYS).toBe(7);
+  });
+
+  it('★ 启动时丢掉超过保留天数的记录', () => {
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    const now = Date.now();
+    // 三条：30 天前 / 8 天前 / 现在
+    const lines = [
+      { ...makeFact({ id: 'old', ts: now - 30 * DAY }), seq: 1, bridgeSessionId: 's' },
+      { ...makeFact({ id: 'recent', ts: now - 8 * DAY }), seq: 2, bridgeSessionId: 's' },
+      { ...makeFact({ id: 'fresh', ts: now - 1000 }), seq: 3, bridgeSessionId: 's' },
+    ];
+    writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 7 });
+    const ids = log.records().map((r) => r.id);
+    expect(ids).not.toContain('old'); // 30 天前 → 删
+    expect(ids).not.toContain('recent'); // 8 天前 → 删（超过 7 天）
+    expect(ids).toContain('fresh'); // 现在 → 留
+
+    // 落盘文件也被裁了（不是只在内存里删）
+    const onDisk = readJsonl(file).map((r: any) => r.id);
+    expect(onDisk).not.toContain('old');
+    expect(onDisk).not.toContain('recent');
+    expect(onDisk).toContain('fresh');
+  });
+
+  it('★ 时间字段是 ts（不是 at）——用 at 的实现会静默失效', () => {
+    // 这条锁住字段名：FactEvent 定义在 protocol/src/facts.ts，是 `ts: number`。
+    // 我第一版按 `at` 取时间，结果永远是 null ⇒ 清理逻辑等于没接上（而且不报错）。
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    const now = Date.now();
+    const lines = [
+      { ...makeFact({ id: 'old', ts: now - 30 * DAY }), seq: 1, bridgeSessionId: 's' },
+      { ...makeFact({ id: 'fresh', ts: now }), seq: 2, bridgeSessionId: 's' },
+    ];
+    writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 7 });
+    expect(log.records().map((r) => r.id)).toEqual(['fresh']);
+  });
+
+  it('保留天数内的记录一条都不删', () => {
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    const now = Date.now();
+    const lines = [1, 2, 3].map((i) => ({
+      ...makeFact({ id: `f${i}`, ts: now - i * DAY }),
+      seq: i,
+      bridgeSessionId: 's',
+    }));
+    writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 7 });
+    expect(log.records()).toHaveLength(3);
+  });
+
+  it('maxAgeDays=0 关闭按时间清理（只保留条数上限）', () => {
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    const now = Date.now();
+    const lines = [
+      { ...makeFact({ id: 'old', ts: now - 365 * DAY }), seq: 1, bridgeSessionId: 's' },
+    ];
+    writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 0 });
+    expect(log.records()).toHaveLength(1);
+  });
+
+  it('运行中追加过期记录时也会被清掉（以日志里最新记录为基准）', () => {
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 7 });
+    const now = Date.now();
+    // 先写一条"现在"的，建立基准；再补一条 30 天前的 ⇒ 相对基准过期，被清掉
+    log.append({ ...makeFact({ id: 'fresh', ts: now }), seq: 1, bridgeSessionId: 's' });
+    log.append({ ...makeFact({ id: 'old', ts: now - 30 * DAY }), seq: 2, bridgeSessionId: 's' });
+    const ids = log.records().map((r) => r.id);
+    expect(ids).toContain('fresh');
+    expect(ids).not.toContain('old');
+  });
+
+  it('★ 基准不是墙上时钟：一条 30 天前的记录不会被"刚写入"就删掉', () => {
+    // 这是第一版最大的设计错误：按 `Date.now()` 算门槛，
+    // 而记录的 ts 来自事实产生侧（时钟不同步 / 补录），刚写入就被自己删掉。
+    // 测试夹具 makeFact 的默认 ts 是固定值 2023-11 —— 既有 7 条测试全挂就是这个原因。
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 7 });
+    const ancient = Date.now() - 365 * DAY;
+    log.append({ ...makeFact({ id: 'ancient', ts: ancient }), seq: 1, bridgeSessionId: 's' });
+    // 只有它一条 ⇒ 它自己就是最新基准 ⇒ 不该被删
+    expect(log.records().map((r) => r.id)).toEqual(['ancient']);
+  });
+
+  it('时间戳取不到的记录不删（宁可多留也不误删，seq 去重不能被破坏）', () => {
+    const dir = makeTempDir();
+    const file = join(dir, 'facts.jsonl');
+    // ts=0 不合法（不是有效毫秒时间戳）
+    const lines = [
+      { ...makeFact({ id: 'nots', ts: 0 }), seq: 1, bridgeSessionId: 's' },
+    ];
+    writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+    const log = createFactLog({ file, log: silentLogger(), maxAgeDays: 7 });
+    expect(log.records()).toHaveLength(1);
   });
 });

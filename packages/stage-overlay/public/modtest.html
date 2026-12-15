@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{background:#111;color:#0f0;font:24px monospace;padding:16px}</style></head>
+<body><div id="o">boot</div>
+<script type="module">
+document.getElementById('o').textContent='MOD-INLINE-OK';
+try{
+  const m=await import('/node_modules/.vite/deps/three.js?v=c47a8fd1');
+  document.getElementById('o').textContent+=' | three r'+m.REVISION;
+}catch(e){document.getElementById('o').textContent+=' | threeERR '+e.message}
+</script>
+</body></html>

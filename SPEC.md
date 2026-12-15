@@ -1,6 +1,6 @@
 # SPEC.md — 落地规格与方案对应关系
 
-> 本文件说明本仓库（`C:\zgl\2agent\dsh-desktop-stage`）与原始方案《桌面多 Agent 剧场系统 完整技术方案 V2》的对应关系、相对方案 7.1 的协议偏离清单，以及各后端模块的职责边界。
+> 本文件说明本仓库（`<仓库根>`）与原始方案《桌面多 Agent 剧场系统 完整技术方案 V2》的对应关系、相对方案 7.1 的协议偏离清单，以及各后端模块的职责边界。
 > 所有代码事实核对日期：2026-12-11。
 
 ---
@@ -21,13 +21,13 @@
 | **第 6 章 多维桌面与外部软件感知器（sensors/ 规范）** | 6.1 剪贴板哨兵（800ms 轮询哈希、>15 字符、报错堆栈/长文/纠结句式三类）；6.2 窗口与作息感知（场景分类驱动换班；**原方案含「凌晨 01:00 后静默触发 dsh 工作区自动快照备份」**）；6.3 外部软件与微信任务栏/Dock 哨兵 | `packages/stage-backend/src/sensors/{clipboard,window-activity,app-watcher,ps-child,index}.ts` | 6.1/6.2 已落地并实测；**6.2 的自动快照备份按用户要求删除，未实现**（深夜守护只产出事实）；6.3 本期不实现，仅保留接口与注册方式 |
 | **第 7 章 前后端 WebSocket 通信协议规范（Protocol v1）** | 7.1 共享数据结构（`ActorId` / `StageMode` / `TimelineBeat` / `QuickAction` / `PlayScriptMessage` / `StageSettings` / `StageEventMessage`） | `packages/protocol/src/{types,additions,actions,facts,guards,index}.ts` + `schema/protocol.v1.schema.json`；前端对接文档 `docs/PROTOCOL.md` | 已落地；相对 7.1 有三项纯增量偏离（见第 3 节） |
 | **第 8.2 节 防打扰四条死规矩** | 局部鼠标穿透、不抢键盘焦点、注意力预算与冷却阀门（圆桌 90 分钟 1 次、单人试探全局 20 分钟/同类 45 分钟、用户主动交互不受限）、一键清场免打扰（60 分钟） | `packages/stage-backend/src/cooldown.ts`（`DEFAULT_COOLDOWN.groupDebateMs` / `probeGlobalMs` / `probeSameKindMs` / `dndMs`） | 冷却与免打扰数值照方案实现；`chatterLevel` 倍率（quiet ×2 / balanced ×1 / lively ×0.5）**方案原文没有规定**，是本仓库补充定义；鼠标穿透/不抢焦点属前端层，未实现 |
-| **第 10 章 工程目录结构与分阶段开发路线** | 10.1 Monorepo 结构（`packages/protocol`、`packages/dsh-plugin-stage`、`packages/stage-overlay` + `SPEC.md`）；10.2 四阶段里程碑（Phase 1 MVP 舞台与贴边隐藏、Phase 2 情境换班与传感器、Phase 3 dsh 真实战况与真假剧场、Phase 4 美术资源与开源发布） | 本仓库 = `packages/protocol` + `packages/stage-backend`（新增的独立进程）+ `packages/dsh-plugin-stage`（极薄转发）+ `docs/` + `SPEC.md` | 对应 **Phase 1–3 的后端部分**；`packages/stage-overlay`（Tauri 前端）与 Phase 4 美术资源不在本次范围；Phase 3 的 dsh 真实战况因插件未安装进 dsh 而**未实机验证** |
+| **第 10 章 工程目录结构与分阶段开发路线** | 10.1 Monorepo 结构（`packages/protocol`、`packages/dsh-plugin-stage`、`packages/stage-overlay` + `SPEC.md`）；10.2 四阶段里程碑（Phase 1 MVP 舞台与贴边隐藏、Phase 2 情境换班与传感器、Phase 3 dsh 真实战况与真假剧场、Phase 4 美术资源与开源发布） | 本仓库 = `packages/protocol` + `packages/stage-backend`（独立进程）+ `packages/dsh-plugin-stage`（极薄转发）+ `packages/stage-overlay`（Tauri/Three.js 舞台）+ `docs/` + `SPEC.md` | Phase 1–3 主体已落地；0.2.0 已补 MIT LICENSE、非官方二创/商标/素材声明和 Release 非商用素材包方案。尚未提交/推送/发布，2D 历史素材清理、真实 dsh 新事实自动演出补证仍按交接清单跟进 |
 
 补充说明：
 
 - 方案**第 4 章「五种动态舞台编排模式（Playbooks）」**定义的模式 A–E（单人驻场换班、双人无声伴随、子代理围观汇报、全员圆桌真假博弈、边缘试探与拖拽投喂），由 `director.ts` + `script-writer/timeline.ts` 落地为 `solo_idle` / `duo_silent` / `subagent_huddle` / `group_debate` / `solo_probe` 五种 `StageMode`；其中模式 B 的触发条件（连续专注 45 分钟后的间隙）方案未给事实字段，本仓库用 `fields.idleMinutes >= 45` 作为启发式。
 - 方案中「前端 Tauri 舞台、美术资源、托盘与全局热键」属于**前端层**，本仓库按任务约束不实现，只在 `docs/PROTOCOL.md` 中给出对接约定与降级建议。
-- 方案中「dsh 薄插件」在本仓库以**源码**形式交付（`packages/dsh-plugin-stage`），但按约束**未安装进 dsh**，真实 agent 战况链路未实机验证（见 `docs/PROTOCOL.md` §10.6）。
+- 方案中「dsh 薄插件」以源码交付（`packages/dsh-plugin-stage`），**已于 2026-12-11 装进本机 dsh profile 并验证 active**，真实 agent 战况链路已走通（见 `docs/PROTOCOL.md` §10.6）。
 
 ---
 
@@ -69,13 +69,13 @@
 
 ## 5. 验证记录（2026-12-11 本机复跑，Windows + Node v22.23.2）
 
-- `npx vitest run`：**7 个测试文件、100 个用例全部通过**（cooldown 8 / settings 8 / script-writer 24 / director 23 / sensors 21 / server 9 / e2e-fake-events 7）。
+- `npx vitest run packages/stage-backend`：**10 个测试文件、136 个用例全部通过**（cooldown 8 / settings 8 / script-writer 24 / director 23 / sensors 21 / server 11 / e2e-fake-events 7 / fact-log 13 / bridge-resume 11 / interrupt-semantics 10）。全仓 `npx vitest run` 为 **25 个文件、310 个用例全绿**（2026-12-11 从 git 克隆后全量复跑）。
 - `npx tsc -b packages/protocol packages/stage-backend packages/dsh-plugin-stage`：退出码 0。
 - 真实 `dist/` 产物冒烟：`127.0.0.1:17890` 上 `HELLO`（`dshBridge=absent`、`sensors=["clipboard","window-activity"]`）→ `SETTINGS(snapshot)` → `SETTINGS(changed)` 往返并落盘；冒烟脚本结束（含进程树清理）后无残留 node/PowerShell 子进程，端口仅剩 `TimeWait`。
 - 导演输出形状实测：高危 demo 事实为 `solo_probe` + 6 人 cast；peek 为单拍无声预览且可经 `scriptId` 展开；DND 拦截 critical 事实但不拦截用户主动点击；subagent 事实进 `subagent_huddle`（4 人）。详见 `docs/PROTOCOL.md` §12。
 
 ## 6. 未验证项
 
-- dsh 真实安装环境下的插件加载与 agent 战况端到端链路（插件未安装进 dsh；事件订阅依据见 `docs/DSH-PLUGIN.md`，其中标注了哪些是 asar 原文、哪些是推测）。
-- 前端 Tauri 舞台尚未开发，本文档中的前端行为（重连、热键、托盘、窗口行为）均为对接约定，未经真实前端验证。
+- dsh 真实安装环境下的插件加载与 event 投递：**已于 2026-12-11 实机验证**——插件装进本机 dsh profile 后 `fiberPhase=active`，真实 `subagent/start`、`subagent/end` 事件经桥接送达后端并产出 `PLAY_SCRIPT`（`facts.jsonl` 落 2 条、前端收到 `subagent_huddle` 剧本）。
+- 前端 Tauri 舞台：**release 产物已能脱离 vite 独立运行**，窗口 2560×240 压屏幕底部、六角色按 `beat.slot` 渲染、气泡文本来自事实字段、清场热键 `Ctrl+Alt+Shift+P` 注册成功（`fallback=false`）。**仍未逐项实测**：托盘菜单点击、贴边自动隐藏手感、多屏与 DPI 切换、点击穿透的实际命中。
 - 方案原文未随仓库分发；本文件第 2 节的章节标题与小节主题已于 2026-12-11 对照原文核对，但未逐字复制原文。

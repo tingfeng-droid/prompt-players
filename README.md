@@ -1,6 +1,8 @@
-# dsh-desktop-stage — 桌面多 Agent 剧场系统（后端 + 协议 + dsh 薄插件 + 前端骨架/待机帧）
+# Prompt Players · 桌面多 Agent 剧场
 
-一句话定位：一个跑在本机的「多 AI 角色剧场」后端——独立 Node 进程通过 `ws://127.0.0.1:17890` 向舞台前端推送剧本，用剪贴板/前台窗口传感器和 dsh 里程碑事实驱动六个 AI 角色演出。**本仓库交付后端、共享协议、dsh 薄插件源码，以及 `packages/stage-overlay` 前端骨架与角色 PNG 素材（含 6 张定稿 256×256 透明底待机帧，来源与许可见 [`docs/ASSETS.md`](docs/ASSETS.md)）；完整 Tauri 舞台（窗口/托盘/热键/气泡播放）与音效仍未交付。**
+> 内部仓库名 / npm scope / 应用数据目录仍保留 `dsh-desktop-stage`，避免破坏既有安装、计划任务和 dsh 插件链接；对外品牌名为 **Prompt Players**。
+
+一句话定位：一个跑在本机的「多 AI 角色剧场」——独立 Node 后端通过 `ws://127.0.0.1:17890` 向 Tauri/Three.js 舞台推送剧本，用剪贴板、前台窗口传感器和 Agent 里程碑事实驱动六个角色演出。代码按 MIT 开源；角色模型、立绘、名称和商标属于非官方二创素材，不随代码按 MIT 授权，详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
 
 - 前端对接文档：[`docs/PROTOCOL.md`](docs/PROTOCOL.md)（字段表、消息时序、异常降级、清场快捷键）
 - 后端内部冻结契约：[`docs/BACKEND-CONTRACT.md`](docs/BACKEND-CONTRACT.md)
@@ -22,23 +24,23 @@
                                 EVENT                       │ ws://127.0.0.1:17890
                                                             ▼
                               ┌──────────────────────────────────────────────┐
-                              │  stage-overlay 前端骨架（本仓库已含）           │
-                              │  6 张定稿待机帧（256×256 透明底）+ 动作帧/加载器 │
-                              │  完整 Tauri 舞台（窗口/托盘/热键/气泡播放）待开发 │
+                              │  stage-overlay：Tauri + Three.js 透明舞台       │
+                              │  3D/2D 角色加载、气泡、点击/拖拽/右键互动         │
+                              │  角色素材按非商用素材包单独提供（见 ASSETS 文档）  │
                               └──────────────────────────────────────────────┘
         packages/protocol：三方共享的类型、常量、运行时守卫与 JSON Schema
 ```
 
-**本次交付范围（仓库内实际存在的东西）：**
+**0.2.0 仓库内的主要模块：**
 
-- ✅ `packages/protocol`：协议真相（类型 / 词表 / 守卫 / JSON Schema，含第二轮能力位、`preempt`/`interruptible`、桥接 seq/回填）
-- ✅ `packages/stage-backend`：独立后端进程（传感器、导演、模板剧本、WS 服务、设置持久化、桥接去重/回填、事实日志、`--demo`）
-- ✅ `packages/dsh-plugin-stage`：dsh 内极薄转发插件的**源码**（可编译、有 mock 冒烟；**尚未安装进 dsh**）
-- ✅ `packages/stage-overlay`：前端骨架（角色加载器、素材清单生成器）与角色 PNG 素材——其中 **6 张定稿 256×256 透明底待机帧**（`claude/idle_saint`、`deepseek/idle_rice`、`gemini/idle_excited`、`gpt/idle_clipboard`、`grok/bluff_axe`、`qwen/idle_fan`）已在 [`docs/ASSETS.md`](docs/ASSETS.md) §3 建台账；素材来源与许可也见该文档。
-- ✅ 单元/集成/E2E 测试：后端包 10 个测试文件、136 个用例（2026-12-11 19:24 复跑；全仓 `npx vitest run` 同期 25 文件 310 用例，含并行开发中的插件/overlay 包）
-- ⚠️ 完整 Tauri 舞台（窗口/托盘/全局热键/气泡与时间轴播放）与音效资源：**尚未交付**；仓库已含的是前端骨架与角色素材（6 张定稿待机帧 + 并行开发新增的动作帧），不是完整前端。
-- ℹ️ 素材数量以 `packages/stage-overlay/src/actors.manifest.json` 与 [`docs/ASSETS.md`](docs/ASSETS.md) 为准：2026-12-11 19:30 已重跑生成器，manifest 覆盖盘上全部 **23 张** PNG（6 张定稿待机帧 + 17 张 19:11–19:12 新增动作帧，`unknownActors`/`unknownActions` 均为空），ASSETS.md §3 已刷新为同口径快照。该目录仍在持续增加动作帧，**新增或替换帧后请重跑 `npm run gen:actors --prefix packages/stage-overlay`**，否则 manifest 会落后于盘上文件。
-- ❌ 不代安装 dsh 插件、不注册计划任务/服务、不做开机自启
+- ✅ `packages/protocol`：共享协议真相（类型 / 词表 / 守卫 / JSON Schema、能力位、`preempt`/`interruptible`、桥接 seq/回填）。
+- ✅ `packages/stage-backend`：独立后端进程（传感器、导演、模板/LLM 剧本、WS 服务、设置持久化、桥接去重/回填、事实日志、`--demo`）。
+- ✅ `packages/dsh-plugin-stage`：dsh 内极薄转发插件源码与测试；安装方式见 [`docs/DSH-PLUGIN.md`](docs/DSH-PLUGIN.md)。
+- ✅ `packages/stage-overlay`：Tauri + Three.js 舞台、3D/2D 角色加载、气泡时间轴、点击/连点/拖拽/右键互动和素材清单生成器。
+- ✅ 2026-12-15 修复后全量 `npm test`：**45 个测试文件、562 条测试全部通过**；根包与 overlay TypeScript 类型检查通过。
+- ⚠️ 角色 GLB/PNG 等素材与代码许可分离：3D 模型和当前 2D PNG 均不进入新版本 Git 跟踪，计划通过 Release 非商用素材包分发；本地 PNG 保留，早期 Git 历史中的旧文件仍需在公开推送前评估清理。详见[素材声明](docs/ASSETS-LICENSE.md)。
+- ℹ️ 2D 素材清单以 `packages/stage-overlay/src/actors.manifest.json` 为准；新增或替换 PNG 后运行 `npm run gen:actors --prefix packages/stage-overlay`。
+- ℹ️ 应用自身不主动注册系统计划任务；`scripts/` 只提供可选的 Windows 静默启动脚本，是否注册由使用者决定。
 
 ---
 
@@ -55,23 +57,93 @@
 4. **不注入、不 Hook 任何第三方客户端**（包括 dsh、微信）的内存或数据库。微信未读哨兵本期不实现（`app-watcher.ts` 仅占位）。
 5. **grok 角色会说假话、夸大、吓唬人**（消息中以 `isBluff: true` 标记，前端可画恶魔角边框）。这是设计意图，**后端不做任何防骗/打假机制**，也没有 `bluff_smirk` 微表情差分；其他 5 个角色不造谣。
 6. **全屏退让只承诺「检测到全屏窗口即产出会议/全屏场景事实」**（Win32 全屏判定或会议类进程名/标题），真正的窗口隐藏由前端完成；**不承诺检测共享屏幕**（代码中没有任何 screen-share 检测）。
-7. 全部网络通信仅在本机回环 `127.0.0.1`，后端不主动访问外网；dsh 插件也只连接本地 `ws://127.0.0.1:17890`。
-8. 后端是独立进程，**不注册任何全局快捷键、不写注册表、不注册计划任务**；全局热键与托盘 UI 属于前端职责。
+7. 默认网络通信仅在本机回环 `127.0.0.1`：WS 服务、dsh 网关发现与 dsh 插件连接都走 loopback，后端不主动访问外网。**唯一例外**是 LLM `custom` 模式下由用户显式配置的 OpenAI 兼容端点（`--llm-base-url` / `DSH_STAGE_LLM_BASE_URL` / `llm.baseUrl`），该端点可能在局域网或公网，请求体会带空闲剧本提示词（角色设定与最近台词，**不含剪贴板/窗口原文**）；`auto` 模式只发现本机 dsh 网关，`off` 与模板兜底不发任何网络请求。
+8. 后端进程自身**不注册全局快捷键、不写注册表、不注册计划任务**；全局热键与托盘 UI 属于前端职责。仓库额外提供的 `scripts/` 启动脚本是否挂到计划任务，由使用者自行配置。
 
 ---
 
 ## 快速开始
 
-环境：Windows 10/11（传感器依赖 PowerShell 与 Win32 API；WS 服务本身跨平台）、Node.js `>=20`（根 `package.json` 的 `engines` 声明；本机实测 `v22.23.2`）、npm 10。
+环境：Windows 10/11（传感器依赖 PowerShell 与 Win32 API；WS 服务本身跨平台）、Node.js `>=20`（根 `package.json` 的 `engines` 声明）、npm 10+。已在 `v22.23.2`/npm `10.9.8` 与 `v24.21.0`/npm `11.19.0` 上跑过。
+
+> 下文及 `docs/**` 里的 **`<仓库根>` 指你 clone 到本机的那个目录的绝对路径**，不同机器各不相同，
+> 照抄命令前先换成你自己的真实路径。
 
 ```powershell
-cd C:\zgl\2agent\dsh-desktop-stage
+cd <仓库根>
 
 npm install
 npm run build      # 构建 packages/protocol 与 packages/stage-backend（不含 dsh 插件）
 npm start          # 启动后端，监听 ws://127.0.0.1:17890
 npm start:demo     # 启动并注入 8 条固定假事实，演示完整演出链路
 ```
+
+### 素材准备
+
+代码仓库不保证包含可直接运行的全部角色素材。0.2.0 的 8 个运行时 GLB 和 2D 降级帧计划通过 Release 素材包 `prompt-players-assets-v0.2.0.zip` 单独分发，授权限制见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)，3D 哈希见 [`docs/ASSETS-3D.md`](docs/ASSETS-3D.md)。
+
+从素材包解压后，2D PNG 位于 `packages/stage-overlay/src/actors/`，3D GLB 位于 `packages/stage-overlay/public/models/`。这些 PNG 已停止 Git 跟踪，但本地开发和测试仍可使用。
+
+拿到素材包后，在**仓库根目录**解压，使文件落到：
+
+```text
+packages/stage-overlay/public/models/*.glb
+packages/stage-overlay/src/actors/**/*.png
+```
+
+本地维护者可运行 `scripts/pack-assets.ps1` 从当前工作区重新生成素材包和 `SHA256SUMS.txt`；该脚本只写 `dist-assets/`，不会上传 Release。
+
+### 开机自启（Windows 计划任务，无人值守）
+
+仓库带两个**不弹控制台**的启动脚本，配合计划任务在登录后静默拉起。脚本都在 `scripts/`：
+
+- `scripts/start-backend.ps1`：先探测 `17890` 端口，**已在跑就直接退出**（避免开机自启 + 手动启动双开）；没跑就用系统 `node` 在后台起 `dist/index.js`。默认日志写到仓库同级 `_setup_logs/boot-<时间戳>.{out,err}.log`，也可用 `-LogDir <目录>` 或环境变量 `DSH_STAGE_BOOT_LOG_DIR` 覆盖。
+- `scripts/start-backend.vbs`：用 `wscript` 以隐藏方式转调上面的 ps1，因此不会有黑框闪一下。**该文件必须是 ASCII + CRLF**——VBScript 遇到 LF-only 会把整份脚本读成一行，实测报「缺少对象: 'sh'」。
+
+计划任务动作（把 `<仓库根>` 换成本机路径；Windows 自带 `schtasks` 引号很容易被 shell 吃掉，建议用 PowerShell 的计划任务模块注册）：
+
+```powershell
+$action  = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument '"<仓库根>\scripts\start-backend.vbs"'
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+$trigger.Delay = 'PT30S'
+Register-ScheduledTask -TaskName 'DSH-Stage-Backend-Autostart' -Action $action -Trigger $trigger -Force
+
+$app = New-ScheduledTaskAction -Execute '<仓库根>\packages\stage-overlay\src-tauri\target\release\dsh-stage-overlay.exe'
+$t2  = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+$t2.Delay = 'PT20S'
+Register-ScheduledTask -TaskName 'DSH-Stage-App-Autostart' -Action $app -Trigger $t2 -Force
+```
+
+版本不匹配时的现象：应用先起、后端 10 秒后才起 —— 前端会重连，属于正常；**dsh 没开也能用**，只是监听与 LLM 没了，空闲自演退回模板。
+
+### 交互口径（点击 / 拖拽，2026-12-14 定版）
+
+- **点角色**：完全本地反应——从该角色 50 句池里随机抽一句，且**相邻两次不会重复**（`pickLine` 用 WeakMap 记上次下标）。单击点上半身算"摸头"、连点 2 次 / 4 次各有专属反应（每档 12 句）。**空闲点击不再上报后端**：后端回的那句会把本地台词顶掉，用户实测就是"点来点去永远是同一句"。
+- **什么时候才上报**：只有"无声 peek 剧本"（只有一拍 `peek`、没有台词，用于剪贴板/未读类事实）等展开时才发 `ACTOR_CLICKED`，后端据此给完整气泡。小剧场演到一半点击也不上报——后端会拿 `solo_probe` 把正在演的那场顶掉。
+- **拖拽与贴边**：`AUTO_ROAM_ENABLED=false`，空闲不再自己横移（3D 资产没有走路帧，整窗平移看起来就是"舞台突然漂走"）。贴边自动隐藏**关闭**时，拖到屏幕边上只保证留 40px 在屏内，不再把整窗夹回工作区——否则一松手就"瞬移到最侧边"。
+- **演一小段**（右键）：45% 概率演一段写好的对手戏（30 段，2~4 人，有人接话、有翻车点）；否则随机抽 2/3/4/6 人，2~3 人时每人说两轮、4~6 人时每人一句。台词全部来自各角色 50 句池，按人设分池。
+
+### 台词库与人设（2026-12-14 二轮扩库）
+
+- **本地池** `player/lines.ts`：随机搭话 50 句/人、摸头/连点 2 次/连点 4 次各 12 句/人、对手戏 30 段、假事件 7 个。
+- **后端模板** `stage-backend/src/script-writer/lines.ts`：点击/空闲闲聊各角色 7~8 个变体（gpt 以前没有闲聊分支，会一直说"目前没有可核实的数据"，已补）；带事实字段的句子仍严格由 `fields.ts` 拼，不写死业务数据。
+- **LLM 提示** `llm-script.ts` 的 `ACTOR_PERSONA`：补了口癖、道具、性格玩笑边界（例如 claude 先致意再提醒风险、deepseek 护碗、gpt"第一/第二"、gemini"极其极其"、qwen"依我看呐"、grok 爱吹牛但会自拆台），并要求短句口语、互相称呼角色 id。
+
+### 换一台机器（clone 之后要做什么）
+
+代码本身 clone 下来就能构建、能跑测试，但要真正演出还差两步**与机器绑定的**操作：
+
+1. **Tauri 窗口需要 Rust 工具链**（`rustc` + `cargo` + MSVC Build Tools）。
+   `src-tauri/target` 和 `*.exe` 都不会进仓库，所以窗口得在本机重新编译：
+   ```powershell
+   cd <仓库根>
+   npm run overlay:build      # 走 tauri build，产物在 packages/stage-overlay/src-tauri/target/release/
+   ```
+   `Cargo.lock` 已入库，依赖版本锁定，换机器解析结果一致。
+2. **dsh 插件要在本机重装一次**。插件是以**目录链接**方式装进 dsh profile 的，
+   安装时会把绝对路径写死在 profile 里；仓库换位置后那条 link 就指向旧路径了。
+   处置见 [`docs/DSH-PLUGIN.md`](docs/DSH-PLUGIN.md) §5——**在新机器上重装**，
+   不要手工编辑 profile 文件。
 
 启动后用任意 WebSocket 客户端连 `ws://127.0.0.1:17890`，会立刻收到 `HELLO` 与 `SETTINGS(reason=snapshot)`。前端对接细节见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 
@@ -87,11 +159,78 @@ npm start:demo     # 启动并注入 8 条固定假事实，演示完整演出�
 | `--settings=<path>` | 设置文件路径 | `%APPDATA%\dsh-desktop-stage\settings.json`（非 Windows 兜底 `~/.dsh-desktop-stage/settings.json`） |
 | `--fact-log=<path>`（也支持空格形式） | 桥接事实日志路径；显式给路径即开启 | `%APPDATA%\dsh-desktop-stage\facts.jsonl`（非 Windows 兜底 `~/.dsh-desktop-stage/facts.jsonl`） |
 | `--no-fact-log` | 关闭桥接事实日志落盘（不写文件，能力位 `factLog=false`） | 事实日志默认开启 |
+| `--llm-mode=<auto\|custom\|off>` | 空闲自演 LLM 模式：`auto`（默认，先发现 dsh 网关）/ `custom`（只用显式端点，不碰 dsh）/ `off`（纯模板） | `auto` |
+| `--llm-base-url=<u>` | 显式 OpenAI 兼容端点，如 `http://127.0.0.1:18099/v1`（custom 模式必需） | 空 |
+| `--llm-model=<id>` | 显式模型名；留空时 auto 才读 dsh 配置块 / `/v1/models` | 空 |
+| `--llm-api-key=<k>` | 显式密钥（不推荐命令行明文传，优先 `--llm-api-key-file`） | 空 |
+| `--llm-api-key-file=<p>` | 从只读文件读取密钥（与 dsh 网关同一做法） | 空 |
+| `--llm-timeout-ms=<n>` | 单次补全超时（毫秒） | `20000` |
+| `--llm-max-tokens=<n>` | 单次补全上限（硬上限 200，超出压到 200） | `200` |
 | `--help` / `-h` | 打印帮助并退出 | — |
 
 环境变量（优先级低于命令行参数）：`STAGE_PORT`、`STAGE_NO_CLIPBOARD=1`、`STAGE_NO_WINDOW=1`、`STAGE_DEMO=1`、`STAGE_LOG_LEVEL`、`STAGE_SETTINGS_FILE`、`STAGE_FACT_LOG=<path>`、`STAGE_NO_FACT_LOG=1`（CLI `--fact-log` 可覆盖后者）。
 
+LLM 相关环境变量（详见下节）：`DSH_STAGE_LLM_MODE` / `_BASE_URL` / `_API_KEY` / `_API_KEY_FILE` / `_MODEL` / `_TIMEOUT_MS` / `_MAX_TOKENS`，空闲节奏 `DSH_STAGE_IDLE_ENABLED` / `_MIN_MS` / `_MAX_MS` / `_MIN_GAP_MS` / `_DAILY_LIMIT` / `_TICK_MS`，网关端口覆盖 `DSH_STAGE_GATEWAY_PORTS`（逗号分隔，空串=强制空集合）。
+
 dsh 薄插件单独构建：`npx tsc -b packages/dsh-plugin-stage`（或 `npm run build -w @dsh-stage/dsh-plugin-stage`）。插件安装步骤见 [`docs/DSH-PLUGIN.md`](docs/DSH-PLUGIN.md)。
+
+### LLM 空闲自演（可插拔；没装 dsh 也能用）
+
+后端在**连续 30~60 秒没有任何事件**（随机阈值）时，会异步自编一小段空闲互动剧本，经现有 WebSocket `PLAY_SCRIPT` 播出；一旦收到合法 `STAGE_EVENT` 就重置空闲计时。没有可用 LLM 时**纯模板离线跑通**，不报错、不阻塞主链路。
+
+**人数随机（2026-12-14 起）**：每场小剧场按权重抽上场人数——2 人 35% / 3 人 30% / 4 人 20% / 全员 6 人 15%，`resident`（屏幕上的常驻角色）一定在场；每场句数 = 人数 ×2 封顶 8 句（`planIdleCast()` / `MAX_LINES`）。窗口宽度随人数变（460/528/668/948），**宽度变化锚定右边缘**，且常驻角色始终钉在它原来那一侧，人多时是别人凑过来、它不挪窝。模板兜底同样按人数出人，所以没装 dsh 也能看到多人场面。
+
+**三种模式（`--llm-mode` / `DSH_STAGE_LLM_MODE` / `settings.json` 顶层 `llm.mode`）：**
+
+- `auto`（默认）：先运行时发现本机 dsh 网关，网关不可用再退回显式端点，最后纯模板。
+- `custom`：**只用显式 OpenAI 兼容端点**；完全不读 `~/.dsh`、不枚举 DeepSeek Harness 进程。**没装 dsh 的机器也能用**——任意 OpenAI 兼容服务（本地 Ollama/vLLM、内网网关、云端兼容接口）都行。
+- `off`：关闭 LLM，空闲自演走内置模板。
+
+**通道优先级（运行时决定，代码里不写死任何模型名）：**
+
+1. `dsh-gateway`：枚举本机 DeepSeek Harness 进程的 loopback 监听端口（只认 `127.0.0.1`/`::1`，**代码不写死端口**；本机 2026-12-12 实测枚举到网关在 8326），读 `~/.dsh/openai-gateway/api-key` 与 `/v1/models`；候选端口可用 `DSH_STAGE_GATEWAY_PORTS` 覆盖（逗号分隔，空串=强制空集合）；
+2. `env-provider` / `custom`：显式 OpenAI 兼容端点（CLI > 环境变量 > `settings.json` 的 `llm` 段；连接字段来自环境变量时启动行标 `env-provider`，来自 CLI/settings 时标 `custom`）；
+3. `template`：内置模板兜底。
+
+> 注意：`auto` 模式下即使配了显式端点，只要 dsh 网关发现成功就优先走网关；`custom` 模式才会跳过网关发现、只用显式端点。
+
+**auto 模式的模型解析顺序（仅当显式 `model` 留空；显式值永远不被反向覆盖）：**
+
+1. 显式 `--llm-model` / `DSH_STAGE_LLM_MODEL` / `llm.model`（给了就原样使用，不要求在 `/v1/models` 清单里）；
+2. dsh 配置块 `agent-default-model`（`~/.dsh/profiles/<最新 mtime profile>/cordis.patch.yml`）里的 `provider` + `model`，拼成 `<provider>/<model>`，且必须在网关模型清单内、不是官方账号前缀；
+3. 网关 `/v1/models` 返回清单里第一个合格模型（精确跳过 `deepseek-account/` 前缀的官方账号模型，避免把它当默认；该前缀不会误伤 `deepseek-account-vision/` 之类）；
+4. 都没有 → `template`。
+
+**配置优先级与跨包契约边界：** 命令行 > 环境变量（`DSH_STAGE_LLM_*`）> `settings.json` 顶层 `llm` 段 > 内置默认。`llm` 段是 **stage-backend 私有配置，不属于跨包契约 `StageSettings`**——协议里的 `StageSettings` 永远只有 `alwaysOnTop / edgeAutoHide / silentMotionOnly / chatterLevel / clipboardWatch` 这 5 个字段（`packages/protocol` 有测试锁死恰好 5 键）。`settings.json` 里可以同时存在顶层 `llm` 键：后端单独读、单独写，主设置落盘时「读回原 JSON → 合并 → 临时文件 + rename 原子写」，所以 `setClipboardWatch()` 等任何主设置写入都不会把 `llm` 键冲掉。协议守卫对未知顶层键宽容，多一个 `llm` 键不会让整份设置被判非法；后端读 `llm` 时用自己的 `isLlmSettings` 单独校验，坏段降级默认并记 `warn`，不牵连 5 字段主设置。
+
+**启动行（后端就绪后打印到 stdout，可 `grep '^llm='`）：**
+
+```
+llm=mode=<auto|custom|off> impl=<dsh-gateway|env-provider|custom|template> port=<端口|-> model=<id>(name=<展示名>) source=<cli|env|settings|dsh-default|first-model|template> reason=<原因>
+```
+
+本机 2026-12-12 实测三例（原始证据在 `artifacts/`，均未触碰真实 `%APPDATA%` 设置文件，用的是临时 `--settings`）：
+
+- 无网关且无端点（`DSH_STAGE_GATEWAY_PORTS=''` 强制空集合）：`impl=template source=template reason=no-gateway-port`，WS 约 8.3s 收到模板空闲剧本（`mode=solo_idle`）；
+- `custom` + 本地假 OpenAI 端点（`127.0.0.1:18099`）：`impl=env-provider model=fake-model source=env reason=env-provider-ok`，WS 约 8.3s 逐字收到模型两句台词（cast `[claude,grok]`，grok 带 `isBluff`），假端点仅收到 1 次 POST；
+- 真实 dsh 网关：曾在本机回环端口发现网关并完成一次 `chat/completions` 请求；具体 provider/model 名称属于本机配置，公开文档不展开，启动行格式仍为 `impl=dsh-gateway ... source=dsh-default reason=dsh-gateway-ok`。
+
+**约束与安全：**
+
+- 密钥只在内存使用，**不打印、不进日志、不进报告/测试 fixture**；优先用 `--llm-api-key-file` / `llm.apiKeyFile` 从只读文件读取，别用命令行明文 `--llm-api-key`。
+- `maxTokens` 硬上限 200（默认 200），单次超时默认 20000ms（下限 1000ms）；模型输出必须是严格 JSON，解析失败会截首个 `{` 到末个 `}` 重试一次，仍失败、或超时/网络错误则回退模板；产出还要过协议 `isPlayScriptMessage` 守卫，不合格整条丢弃。
+- 台词硬约束：单句 ≤40 个码点；空闲剧本按上场人数生成并封顶 `MAX_LINES=8` 句，且至少包含两个不同角色；六角色性格区分（grok 说假话是设计意图，标 `isBluff:true`）。
+- 空闲节奏（`settings.json` 的 `llm.idle` 为底，环境变量覆盖，便于实跑加速）：
+
+| 环境变量 | 含义 | 默认 |
+|---|---|---|
+| `DSH_STAGE_IDLE_ENABLED` | 空闲自演总开关（接受 `1/true/yes/on` 与 `0/false/no/off`） | 开 |
+| `DSH_STAGE_IDLE_MIN_MS` / `DSH_STAGE_IDLE_MAX_MS` | 无事件阈值随机区间（毫秒，min>max 自动交换） | `30000` / `60000` |
+| `DSH_STAGE_IDLE_MIN_GAP_MS` | 两次自演最小间隔（毫秒） | `180000` |
+| `DSH_STAGE_IDLE_DAILY_LIMIT` | 每日自演上限 | `30` |
+| `DSH_STAGE_IDLE_TICK_MS` | 调度轮询间隔（毫秒） | `1000` |
+
+> 网关发现预算：总预算 3000ms、单端口 `/v1/models` 探测 3000ms、PowerShell 枚举进程端口 1500ms；任何一步失败都返回 `ok:false + reason`，绝不抛到主循环。
 
 ---
 
@@ -133,16 +272,20 @@ dsh-desktop-stage/
    │  │  ├─ bus.ts              # 进程内事件总线
    │  │  ├─ director.ts         # 导演引擎：选角/冷却/DND/红线/交互分派
    │  │  ├─ cooldown.ts          # 主动冷却与 60 分钟免打扰的纯状态判定
-   │  │  ├─ settings.ts          # StageSettings 读写（原子写、损坏降级默认）
+   │  │  ├─ settings.ts          # 5 字段 StageSettings 读写 + 顶层 llm 段单独读写（读回合并原子写、损坏降级）
+   │  │  ├─ llm-settings.ts       # 后端私有 llm 段类型/默认/宽松校验/归一化（不进协议跨包契约）
+   │  │  ├─ llm-client.ts        # 通道路由：dsh 网关运行时发现 / 显式 OpenAI 兼容端点 / 模板、模型解析、启动行
+   │  │  ├─ idle-stage.ts        # 空闲 30~60s 调度器（预生成+队列+同步播出、minGap/日上限/DND/活动重置）
    │  │  ├─ fact-log.ts         # 桥接事实 JSONL（最近 500 条、重启恢复、--no-fact-log）
    │  │  ├─ logger.ts
    │  │  ├─ util.ts
    │  │  ├─ bridge/index.ts     # dsh 桥接连接、(session,seq) 去重/跳号/fromSeq 恢复
    │  │  ├─ demo/inject.ts      # --demo 固定 8 条假事实序列
    │  │  ├─ script-writer/     # 模板版确定性剧本
-   │  │  │  ├─ index.ts         # 剧本生成入口（LLM 版调用即抛错）
+   │  │  │  ├─ index.ts         # 剧本生成入口（模板 writer + LLM 异步生成器 createLlmScriptWriter）
+   │  │  │  ├─ llm-script.ts     # 空闲自演 LLM 生成器：严格 JSON/截断重试/守卫/模板兜底
    │  │  │  ├─ types.ts
-   │  │  │  ├─ timeline.ts      # 五模式时间轴、站位、快捷按钮、autoDismissMs
+   │  │  │  ├─ timeline.ts      # 五模式时间轴、站位、快捷按钮、autoDismissMs（含 buildCustomIdleScript）
    │  │  │  ├─ lines.ts         # 角色台词模板
    │  │  │  └─ fields.ts        # FactFields → 剧本视图
    │  │  └─ sensors/
@@ -151,7 +294,7 @@ dsh-desktop-stage/
    │  │     ├─ window-activity.ts # 前台窗口/全屏/深夜守护（2s）
    │  │     ├─ app-watcher.ts  # 外部软件哨兵占位（本期不实现）
    │  │     └─ ps-child.ts      # PowerShell 常驻子进程封装
-   │  └─ test/                  # 10 个测试文件 + fixtures/（后端包 136 用例）
+   │  └─ test/                  # 14 个测试文件 + fixtures/（后端包 216 用例，含 llm-client/llm-script/idle-stage/settings-llm）
    ├─ dsh-plugin-stage/         # @dsh-stage/dsh-plugin-stage dsh 内极薄插件（源码，未安装）
    │  ├─ package.json
    │  ├─ tsconfig.json
@@ -176,20 +319,33 @@ dsh-desktop-stage/
 
 ## 测试与类型检查
 
-```powershell
-# 后端包：10 个测试文件、136 个用例全部通过（2026-12-11 第二轮本机复跑）
-npx vitest run packages/stage-backend
-# 分布：cooldown 8 / settings 8 / script-writer 24 / director 23 / sensors 21 /
-#       server 11 / e2e-fake-events 7 / fact-log 13 / bridge-resume 11 / interrupt-semantics 10
+2026-12-15 在 Windows 本机修复过期测试与少量定时器清理问题后，全量验证结果为：
 
-# 全仓（含 dsh-plugin-stage、stage-overlay 包）：2026-12-11 19:24 复跑为 25 个文件、310 个用例全绿（并行包仍在变动，以实跑为准）
-npx vitest run
-
-# 类型检查 + 构建（根 npm run build 等价于下面前两个包）
-npx tsc -b packages/protocol packages/stage-backend
-# 含 dsh 插件的三包构建（本机实测退出码 0）
-npx tsc -b packages/protocol packages/stage-backend packages/dsh-plugin-stage
+```text
+Test Files  45 passed (45)
+     Tests  562 passed (562)
 ```
+
+常用命令：
+
+```powershell
+# 全量测试
+npm test
+
+# 根工作区类型检查（protocol + stage-backend）
+npm run typecheck
+
+# overlay 独立类型检查
+npx tsc --noEmit -p packages/stage-overlay/tsconfig.json
+
+# 构建后端与协议
+npm run build
+
+# 构建 Tauri 舞台（需要 Rust/MSVC 工具链，且先关闭正在运行的舞台 EXE）
+npm run overlay:build
+```
+
+测试中的密钥、Token、JWT 和本机路径均为脱敏/伪造样本，用于验证白名单与日志脱敏；不包含真实凭据。
 
 - 测试通过 `vitest.config.ts` 的别名直接引用 `packages/protocol/src` 源码，**无需先构建**。
 - 事实日志/回填相关测试一律用 `os.tmpdir()` 临时目录或注入路径，**不写真实 `%APPDATA%`**；假时钟用于导演/冷却用例。
@@ -202,15 +358,17 @@ npx tsc -b packages/protocol packages/stage-backend packages/dsh-plugin-stage
 ## 本期未做（不要误以为已完成）
 
 - **微信未读哨兵**：`app-watcher.ts` 仅占位，不读取微信数据库/内存，不产出 `APP_UNREAD_CHANGED` 事实（协议枚举已预留）。
-- **LLM 剧本生成**：`script-writer` 本期只有模板版；`createLlmScriptWriter` 被调用时直接抛错。
-- **完整前端 Tauri 舞台与音效**：本仓库已含 `packages/stage-overlay` 前端骨架（角色加载器、素材清单生成器、窗口层骨架）与角色 PNG 素材（`src/actors/<actor>/`，含 6 张定稿 256×256 透明底待机帧；素材来源、SHA-256 与许可现状见 [`docs/ASSETS.md`](docs/ASSETS.md)，数量以 `actors.manifest.json` 为准），但**完整 Tauri 舞台（窗口/托盘/全局热键/气泡与时间轴播放）与音效仍未交付**；舞台播放层按 `docs/PROTOCOL.md` 对接。代码许可与素材许可分离：5 个 `package.json` 均声明 `MIT`，但仓库目前**没有 LICENSE 全文文件**（2026-12-11 递归实查，用户尚未批准添加，勿自行创建）；全部 PNG 在用户拍板素材许可前按「仅内部使用、不随公开仓库分发」对待。
+- **LLM 空闲自演**：已落地可插拔 LLM（auto/custom/off 三模式 + dsh 网关运行时发现 + 显式 OpenAI 兼容端点 + 模板兜底），详见上文「LLM 空闲自演（可插拔；没装 dsh 也能用）」一节。**尚未端到端取证的一段**：真实 dsh 网关产出的 LLM 剧本经空闲调度 → WS `PLAY_SCRIPT` 播出的完整链路（已用隔离端口 17891 验证模板降级与本地假端点两条 WS 链路，并用真实网关只验证了「发现 + 单次 chat/completions」，见 `artifacts/runC-real-gateway.log`）；生产默认 17890 端口在真实 dsh 插件连入回放期间会重置空闲计时，空闲自演需等回放结束后 30~60s 无事件才触发。
+- **素材授权与 Git 历史清理**：Tauri/Three.js 舞台、气泡时间轴和主要交互已在 `packages/stage-overlay` 中落地，但角色 GLB/PNG、名称和商标不按代码 MIT 授权；0.2.0 计划通过 Release 非商用素材包分发。当前工作区已停止跟踪 2D PNG 并保留本地文件，但早期 Git 提交历史仍包含旧 PNG；若仓库曾推送到公开远端，公开前还需评估并清理 Git 历史。详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
 - **dsh 薄插件安装进 dsh**：按约束未执行安装，agent 战况真实链路未实机验证（详见 `docs/DSH-PLUGIN.md` §6 与 `docs/PROTOCOL.md` §10.6）。
 - **全局热键 / 托盘 UI / 窗口置顶、贴边、全屏隐藏的实际窗口行为**：属前端职责，后端只存设置、发事实。
-- **后端开机自启、守护进程、计划任务**：本仓库不注册任何系统级持久化。
+- **系统自启注册**：应用代码本身不主动注册计划任务、服务或注册表项；`scripts/` 仅提供可选启动脚本，是否通过 Windows 计划任务实现登录自启由使用者自行配置。
 
 ---
 
-## 许可证
+## 许可证与免责声明
 
-- **代码**：根 `package.json` 与 4 个子包（`protocol` / `stage-backend` / `dsh-plugin-stage` / `stage-overlay`）的 `package.json` 均声明 `license: "MIT"`。但截至 2026-12-11，仓库内**没有 LICENSE / LICENSE.md 全文文件**（已递归实查，排除 `node_modules`）；`package.json` 的 SPDX 声明不等于已附许可证全文，是否补 LICENSE 待用户批准，本轮不自行添加。
-- **素材**：`packages/stage-overlay/src/actors/**/*.png` 与代码许可分离，目前没有独立许可声明，在用户拍板前按「仅内部使用、不随公开仓库分发、不对外授权」对待；来源、SHA-256 与许可现状见 [`docs/ASSETS.md`](docs/ASSETS.md)。
+- **代码**：本项目源代码按 [MIT License](LICENSE) 授权；根包与 4 个子包的 `package.json` 均声明 `MIT`。
+- **素材与名称**：角色模型、立绘、贴图、道具、角色名、产品名和商标不包含在代码 MIT 授权内。本项目是非官方爱好者二创项目，与相关厂商和开源项目无隶属、赞助或背书关系；商标归各自权利人所有。素材计划以“仅限个人学习/非商用、风险自担”的 Release 包提供，详见 [`docs/ASSETS-LICENSE.md`](docs/ASSETS-LICENSE.md)。
+- **隐私**：本机会读取剪贴板、前台窗口标题/进程名等传感器数据；默认仅在本机回环通信，事实日志只记录白名单字段。详见上文「隐私与行为声明」。
+- **风险自担**：使用者应自行评估剪贴板、窗口信息、LLM 端点、密钥文件和开机自启脚本的风险；因使用本项目产生的配置变更、数据暴露、服务调用费用或素材版权争议，由使用者自行承担。

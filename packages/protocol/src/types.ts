@@ -56,7 +56,10 @@ export interface PlayScriptMessage {
   preempt?: 'replace' | 'queue';
 }
 
-// 前后端双向：托盘设置状态同步
+// 前后端双向：托盘设置状态同步。
+// 注意（第三轮跨包约定）：StageSettings 是 stage-overlay / 后端 / 插件共享的跨包契约，
+// 只能有下面 5 个字段，不要把后端私有的 llm 配置加进来；llm 段由 stage-backend 自己
+// 在 settings.json 顶层单独读写（见 packages/stage-backend/src/llm-settings.ts）。
 export interface StageSettings {
   alwaysOnTop: boolean;       // 默认 true：是否始终置顶
   edgeAutoHide: boolean;      // 默认 true：闲置或拖至边缘是否自动贴边隐藏
@@ -75,7 +78,17 @@ export interface StageEventMessage {
     | 'TEXT_DROPPED'
     | 'SCRIPT_DISMISSED'
     | 'PANIC_CLEAR'
-    | 'SETTINGS_CHANGED';
+    | 'SETTINGS_CHANGED'
+    /**
+     * 诊断上报（2026-12-13 新增）。
+     *
+     * 存在的理由：Tauri 窗口是**透明无边框**的 WebView2 窗口，
+     * 在受限桌面会话里 `CopyFromScreen` 截到的是纯白、`PrintWindow` 直接返回 false
+     * ——真机上的显示缺陷没法靠截图取证，只能让前端自己把运行时状态报回来。
+     *
+     * 只在 `settings.debugDiagnostics` 为真时上报，平时不发（不占带宽、不写日志）。
+     */
+    | 'STAGE_DIAG';
   scriptId?: string;
   actor?: ActorId;
   actionId?: string;
@@ -83,6 +96,17 @@ export interface StageEventMessage {
     droppedText?: string;
     userPrompt?: string;
     settings?: StageSettings;
+    /**
+     * SCRIPT_DISMISSED 专用：退场原因。
+     * - timeout：播完 autoDismissMs 自动退场；
+     * - user：用户点了气泡/关闭；
+     * - replaced：被新剧本顶掉；
+     * - panic：清场带走的。
+     * 不区分原因时后端没法判断"用户真的不想看"还是"只是超时"，二者冷却策略不同。
+     */
+    reason?: 'timeout' | 'user' | 'replaced' | 'panic';
+    /** STAGE_DIAG 专用：诊断快照（自由结构，后端只落日志不解释）。 */
+    diag?: Record<string, unknown>;
   };
 }
 
@@ -103,6 +127,7 @@ export const STAGE_EVENTS = [
   'SCRIPT_DISMISSED',
   'PANIC_CLEAR',
   'SETTINGS_CHANGED',
+  'STAGE_DIAG',
 ] as const;
 
 export type StageEventName = (typeof STAGE_EVENTS)[number];

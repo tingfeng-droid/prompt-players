@@ -1,7 +1,7 @@
 /**
  * script-writer 模板版测试：
  * 模板保真（字段填充/缺字段不编造）、真假滤镜与红线、词表/站位/快捷按钮、
- * silentMotionOnly、duo_silent、group_debate 时长、peek/handoff、LLM 抛错。
+ * silentMotionOnly、duo_silent、group_debate 时长、peek/handoff、LLM 生成器模板兜底。
  */
 
 import { describe, expect, it } from 'vitest';
@@ -263,8 +263,29 @@ describe('quickActions 词表', () => {
   });
 });
 
-describe('LLM 版编剧', () => {
-  it('createLlmScriptWriter 调用即抛错（只留接口）', () => {
-    expect(() => createLlmScriptWriter({ endpoint: 'http://x', model: 'm' })).toThrow(/未实现/);
+describe('LLM 版编剧（第三轮已实现，不再是抛错 stub）', () => {
+  function silentLog() {
+    const noop = (): void => {};
+    return { debug: noop, info: noop, warn: noop, error: noop, child: () => silentLog() } as never;
+  }
+
+  it('createLlmScriptWriter 返回带异步 generate 的生成器；off 模式下走模板兜底产出合法剧本', async () => {
+    const { createLlmRouter, resolveLlmConfig } = await import('../src/llm-client');
+    const router = createLlmRouter({
+      config: resolveLlmConfig({ cli: { mode: 'off' }, env: {} }),
+      log: silentLog(),
+    });
+    const generator = createLlmScriptWriter({ router, writer, log: silentLog() });
+    expect(typeof generator.generate).toBe('function');
+
+    const script = await generator.generate({
+      now: 1_000_000,
+      resident: 'claude',
+      settings: { ...DEFAULT_STAGE_SETTINGS },
+      history: [],
+    });
+    expect(script).not.toBeNull();
+    expect(isPlayScriptMessage(script)).toBe(true);
+    expect(script?.timeline.length).toBeGreaterThan(0);
   });
 });

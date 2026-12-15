@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "DSH 剧场舞台窗口层：透明置顶 + 点击穿透 + 托盘 + 全局清场热键。core:default 已含 window getter、menu/tray/app default；这里显式补 window 写操作与 global-shortcut 插件权限。",
+  "description": "Prompt Players 窗口层：透明置顶 + 点击穿透 + 拖拽 + 托盘 + 全局清场热键。core:default 已含部分 window getter，这里把窗口写操作、几何读取和 global-shortcut 插件权限显式补齐（含 allow-start-dragging，缺它 startDragging 会被静默拒绝）。",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -11,10 +11,23 @@
     "core:window:allow-is-always-on-top",
     "core:window:allow-set-position",
     "core:window:allow-set-size",
+    "core:window:allow-set-decorations",
+    "core:window:allow-set-resizable",
     "core:window:allow-close",
+    "core:window:allow-start-dragging",
+
+    "core:window:allow-inner-position",
+    "core:window:allow-outer-position",
+    "core:window:allow-inner-size",
+    "core:window:allow-outer-size",
+    "core:window:allow-scale-factor",
+    "core:window:allow-cursor-position",
+    "core:window:allow-available-monitors",
+    "core:window:allow-primary-monitor",
 
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
+    "global-shortcut:allow-unregister-all",
     "global-shortcut:allow-is-registered"
   ]
 }

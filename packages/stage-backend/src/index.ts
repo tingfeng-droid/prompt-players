@@ -16,8 +16,11 @@ import { HELP_TEXT, loadConfig } from './config';
 import { createDemoInjector, type DemoInjector } from './demo/inject';
 import { createDirector } from './director';
 import { createFactLog } from './fact-log';
+import { createIdleStage, loadIdleConfig, type IdleStage } from './idle-stage';
+import { createLlmRouter, resolveLlmConfig } from './llm-client';
 import { createLogger } from './logger';
 import { createSensors, type Sensor } from './sensors';
+import { createLlmScriptGenerator, createTemplateScriptWriter } from './script-writer';
 import { createStageServer, type StageServer } from './server';
 import { createSettingsStore } from './settings';
 
@@ -59,6 +62,39 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
       log.error('director.applySettings 抛错（已吞掉）', { error: errorMessage(err) });
     }
   });
+
+  // 3.5) 第三轮：可插拔 LLM + 空闲自演调度器。
+  //   llm 段是后端私有配置（不进跨包 StageSettings 契约），由 settings.readLlm() 单独读、
+  //   单独校验；主设置写盘时读回合并，不会冲掉它。
+  const llmConfig = resolveLlmConfig({
+    cli: config.llm,
+    env: process.env,
+    settings: settings.readLlm(),
+  });
+  const llmRouter = createLlmRouter({ config: llmConfig, log });
+  // 网关发现是异步的（总预算 ≤3s），不阻塞 server 启动；ready 后向 stdout 打一行可 grep 日志。
+  void llmRouter.ready
+    .then((client) => {
+      process.stdout.write(`${client.startupLine}\n`);
+    })
+    .catch(() => {
+      // ready 设计上永不 reject；这里仅兜底，绝不让启动日志异常影响进程。
+    });
+
+  const templateWriter = createTemplateScriptWriter();
+  const llmGenerator = createLlmScriptGenerator({
+    router: llmRouter,
+    writer: templateWriter,
+    log,
+  });
+  const idleStage: IdleStage = createIdleStage({
+    bus,
+    log,
+    director,
+    generator: llmGenerator,
+    config: loadIdleConfig(process.env, llmConfig.idle),
+  });
+  idleStage.start();
 
   // 4) 唯一事实管道：bus.onFact → director.handleFact → bus.emitScript
   bus.onFact((fact) => {
@@ -130,6 +166,12 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   let shuttingDown = false;
 
   const cleanup = async (): Promise<void> => {
+    // 先停空闲调度器（清定时器、退订 bus），避免退出过程中再触发异步生成。
+    try {
+      idleStage.stop();
+    } catch (err) {
+      log.error('idleStage.stop 抛错（已忽略）', { error: errorMessage(err) });
+    }
     if (demo) {
       demo.stop();
       demo = null;
@@ -172,6 +214,8 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
       log,
       sensorIds,
       factLogEnabled: factLog.enabled,
+      // 任意合法用户事件（点击/拖拽/设置变更/清场）都重置空闲自演计时。
+      onActivity: () => idleStage.notifyActivity(),
     });
     const address = await server.start();
     log.info('stage-backend 就绪', {
@@ -190,7 +234,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
 
   // 8) 可选：--demo 注入假事实（在 server 就绪后启动，保证前端能收到剧本）
   if (config.demo) {
-    demo = createDemoInjector({ bus, log });
+    demo = createDemoInjector({ bus, log, loop: config.demoLoop });
     demo.start();
   }
 }

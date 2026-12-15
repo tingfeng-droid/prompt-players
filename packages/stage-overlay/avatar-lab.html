@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>avatar-lab — 代码生成六人</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #14161c; }
+      #hud {
+        position: fixed; left: 10px; top: 8px; z-index: 10;
+        font: 12px/1.5 ui-monospace, Consolas, monospace;
+        color: #cfd6e4; white-space: pre; text-shadow: 0 1px 2px #000;
+      }
+      #fps {
+        position: fixed; right: 10px; bottom: 8px; z-index: 10;
+        font: 700 14px/1 ui-monospace, Consolas, monospace; color: #7fe07f;
+      }
+      #legend {
+        position: fixed; left: 0; right: 0; bottom: 10px; z-index: 10;
+        display: flex; justify-content: center; gap: 18px;
+        font: 12px/1.4 ui-sans-serif, "Microsoft YaHei", sans-serif; color: #e8edf6;
+      }
+      .card { text-align: center; opacity: .92; }
+      .dots { display: flex; gap: 3px; justify-content: center; margin-top: 3px; }
+      .dot { width: 10px; height: 10px; border-radius: 3px; box-shadow: 0 0 0 1px #0006; }
+    </style>
+  </head>
+  <body>
+    <div id="hud"></div>
+    <div id="fps"></div>
+    <div id="legend"></div>
+    <script type="module" src="/avatar-lab.ts"></script>
+  </body>
+</html>

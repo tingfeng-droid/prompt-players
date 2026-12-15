@@ -37,6 +37,46 @@ import type { Logger } from './logger';
 export const DEFAULT_FACT_LOG_MAX_ENTRIES = 500;
 
 /**
+ * 记录保留天数，默认 7 天。
+ *
+ * 为什么除了条数上限还要按天：500 条上限只管"最多多少条"，
+ * 但事实是**低频**产生的（一次 agent 里程碑一条），一个真实使用日可能只产生几十条。
+ * 于是两周前的旧事实会一直占着名额，把"最近 500 条"这个窗口拉得很长，
+ * 而且每次启动都要全量读入 + 逐行 JSON.parse。按天清理能把窗口收在"最近一周"。
+ *
+ * 依据：FactEvent 自带 `ts`（毫秒时间戳，协议 `facts.ts` 里定义），
+ * 不需要额外字段，也不用改落盘格式。
+ */
+export const DEFAULT_FACT_LOG_MAX_AGE_DAYS = 7;
+
+/**
+ * 一条记录的时间（毫秒）。取不到返回 null。
+ *
+ * ⚠️ 字段名是 `ts`（不是 `at`）——FactEvent 定义在 `packages/protocol/src/facts.ts`：
+ * `id` / `ts` / `source` / `kind` / `hazard` / `summary` / `fields`。
+ * 我第一版按 `at` 取时间，结果永远是 null ⇒ 清理逻辑等于没接上（静默失效）。
+ */
+function recordTimeMs(record: FactLogRecord): number | null {
+  const ts = (record as { ts?: unknown }).ts;
+  if (typeof ts === 'number' && Number.isFinite(ts) && ts > 0) return ts;
+  // 兜底：万一哪天协议改成 ISO 字符串，也别静默失效。
+  if (typeof ts === 'string' && ts.length > 0) {
+    const ms = Date.parse(ts);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
+}
+
+/**
+ * 明显异常的未来时间戳容差（1 天）。
+ *
+ * 记录的 `ts` 来自事实产生侧（dsh 桥接 / 传感器），时钟跑飞时可能给出未来时间。
+ * 那样的记录**不参与"最新时间"基准**——否则一条坏记录会把整份日志的基准推到未来，
+ * 接着把其余所有记录都判成过期、一次清空。
+ */
+const FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+
+/**
  * 一条落盘记录：FactEvent 本体 + 去重/回填所需的两个桥接字段。
  * 刻意做成「扁平 FactEvent + seq/bridgeSessionId」，使每行 JSONL 自身就是
  * 一条带序号的事实，而不是再套一层信封。
@@ -69,6 +109,11 @@ export interface FactLogOptions {
   enabled?: boolean;
   /** 保留条数，默认 500（测试可注入更小值）。 */
   maxEntries?: number;
+  /**
+   * 保留天数，默认 7（{@link DEFAULT_FACT_LOG_MAX_AGE_DAYS}）。
+   * 传 0 或负数 = 关闭按时间清理（只保留条数上限）。
+   */
+  maxAgeDays?: number;
 }
 
 /** 默认事实日志路径：Windows 走 %APPDATA%，其它平台兜底用户主目录。 */
@@ -106,6 +151,13 @@ export function createFactLog(options: FactLogOptions): FactLog {
     typeof options.maxEntries === 'number' && Number.isInteger(options.maxEntries) && options.maxEntries >= 1
       ? options.maxEntries
       : DEFAULT_FACT_LOG_MAX_ENTRIES;
+  // 保留天数：0/负数 = 关闭按时间清理。
+  const maxAgeDays =
+    typeof options.maxAgeDays === 'number' && Number.isFinite(options.maxAgeDays) && options.maxAgeDays > 0
+      ? options.maxAgeDays
+      : options.maxAgeDays === 0 || (typeof options.maxAgeDays === 'number' && options.maxAgeDays < 0)
+        ? 0
+        : DEFAULT_FACT_LOG_MAX_AGE_DAYS;
   const file = options.file ?? defaultFactLogFile();
 
   if (!enabled) {
@@ -179,11 +231,60 @@ export function createFactLog(options: FactLogOptions): FactLog {
     if (skipped > 0) {
       log.warn('事实日志存在无法解析的历史行，已跳过', { file, skipped });
     }
-    if (records.length > maxEntries) {
-      // 旧文件可能超过上限：启动即裁剪一次并原子重写。
+    // 先按时间裁掉过期记录，再按条数裁 —— 两个上限都要。
+    const droppedByAge = dropExpired();
+    if (droppedByAge > 0 || records.length > maxEntries) {
+      // 旧文件可能超限：启动即裁剪一次并原子重写。
       compact();
+      log.info('事实日志已按上限裁剪', {
+        file,
+        droppedByAge,
+        maxEntries,
+        maxAgeDays,
+        kept: records.length,
+      });
     }
     log.info('事实日志已加载', { file, records: records.length, sessions: bySession.size });
+  }
+
+  /**
+   * 丢掉"相对最新记录已超过 maxAgeDays 天"的记录，返回丢弃条数。
+   *
+   * ⚠️ **基准是日志里最新的记录时间，不是墙上时钟**。这是第一版最大的设计错误：
+   * 记录的 `ts` 来自事实产生侧（dsh 桥接 / 传感器），与本机时钟不同步时
+   * 会落在过去。按 `Date.now()` 算门槛 ⇒ 刚写进去的记录**立刻被自己删掉**
+   * （测试夹具 `makeFact` 的默认 `ts` 是固定值 2023-11，于是既有 7 条测试全挂）。
+   * 真实场景同理：传感器时钟落后、或事实是补录的，都会立刻被清。
+   *
+   * ⇒ 正确口径：以"日志中最新的、且不是未来时间的记录"为基准，
+   *   删掉比它早超过 maxAgeDays 天的。这样无论外部时钟怎么偏，
+   *   日志都保持"最近一周的相对窗口"。
+   *
+   * ⚠️ 时间戳缺失/非法的记录**不删**：宁可让它多占一条，
+   * 也不能因为解析不出时间就把一条真事实误删（那会破坏 seq 去重与回填）。
+   */
+  function dropExpired(): number {
+    if (maxAgeDays <= 0) return 0;
+    const now = Date.now();
+    // 基准：最新的、非明显未来的时间戳
+    let newest = 0;
+    for (const r of records) {
+      const ms = recordTimeMs(r);
+      if (ms === null) continue;
+      if (ms > now + FUTURE_TOLERANCE_MS) continue; // 明显未来 → 不当基准
+      if (ms > newest) newest = ms;
+    }
+    if (newest === 0) return 0; // 没有任何可用的时间戳 → 一条都不删
+    const cutoff = newest - maxAgeDays * 24 * 60 * 60 * 1000;
+    const kept = records.filter((r) => {
+      const ms = recordTimeMs(r);
+      if (ms === null) return true; // 取不到时间 → 保留
+      if (ms > now + FUTURE_TOLERANCE_MS) return true; // 明显未来 → 保留
+      return ms >= cutoff;
+    });
+    const dropped = records.length - kept.length;
+    if (dropped > 0) records = kept;
+    return dropped;
   }
 
   /** 原子裁剪重写：只保留最近 maxEntries 条。失败只记日志，内存状态仍可用。 */
@@ -233,8 +334,15 @@ export function createFactLog(options: FactLogOptions): FactLog {
       }
       records.push(record);
       indexRecord(record);
-      if (records.length > maxEntries) {
+      // 两个上限都要看：条数超了要裁，时间也超了要裁。
+      // ⚠️ 时间裁剪放前面：它是"少了一条"，而条数裁剪是"重写整个文件"，
+      // 先按时间剪能让重写的体积小一点。
+      const dropped = dropExpired();
+      if (records.length > maxEntries || dropped > 0) {
         compact();
+        if (dropped > 0) {
+          log.info('事实日志已按保留天数清理', { file, dropped, maxAgeDays, kept: records.length });
+        }
       }
     },
 

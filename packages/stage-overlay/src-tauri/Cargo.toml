@@ -1,4 +1,4 @@
-# DSH 剧场舞台 — Tauri v2 窗口层（第二轮任务五）
+# Prompt Players 窗口层（内部 crate 名保留 dsh-stage-overlay）
 #
 # 重要：本机（Windows，Node v22.23.2）**没有 rustc/cargo**，本文件只写代码、
 # 未执行 cargo fetch/build，依赖版本以 `cargo add` 解析为准。
@@ -8,8 +8,8 @@
 
 [package]
 name = "dsh-stage-overlay"
-version = "0.1.0"
-description = "DSH desktop multi-agent stage — transparent click-through overlay window"
+version = "0.2.0"
+description = "Prompt Players — transparent desktop multi-agent theater overlay"
 authors = ["dsh-desktop-stage"]
 edition = "2021"
 default-run = "dsh-stage-overlay"

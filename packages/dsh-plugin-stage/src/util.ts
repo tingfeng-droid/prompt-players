@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { FactEvent, FactFields, FactKind, HazardLevel } from '@dsh-stage/protocol';
 import { sanitizeFactFields } from './whitelist.js';
 
-export const PLUGIN_VERSION = '0.1.0';
+export const PLUGIN_VERSION = '0.2.0';
 
 /** 最小日志接口；index.ts 注入，默认静默。 */
 export interface PluginLogger {

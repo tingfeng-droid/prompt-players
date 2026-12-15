@@ -506,6 +506,9 @@ export function createDirector(deps: DirectorDeps): Director {
       }
       case 'SCRIPT_DISMISSED':
         return null;
+      // 诊断上报：不是交互，导演不管（server 那边已经落日志了）。
+      case 'STAGE_DIAG':
+        return null;
       case 'ACTOR_CLICKED':
         return handleActorClick(msg, now);
       case 'ACTION_CLICKED':

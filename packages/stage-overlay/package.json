@@ -1,8 +1,8 @@
 {
   "name": "@dsh-stage/stage-overlay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Tauri v2 透明桌面舞台：窗口层 + 角色素材加载（时间轴播放器由前端另行实现，不在本包）",
+  "description": "Prompt Players - Tauri v2 transparent desktop theater overlay",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -15,10 +15,13 @@
   },
   "dependencies": {
     "@dsh-stage/protocol": "*",
-    "@tauri-apps/api": "^2.0.0"
+    "@pixiv/three-vrm": "^3.6.1",
+    "@tauri-apps/api": "^2.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
+    "@types/three": "^0.187.0",
     "vite": "^8.4.2"
   }
 }

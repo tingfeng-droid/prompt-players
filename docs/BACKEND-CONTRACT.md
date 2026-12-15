@@ -6,7 +6,7 @@
 
 ## 0. 仓库
 
-- 仓库根：`C:\zgl\2agent\dsh-desktop-stage`（已 `npm install`，`node_modules` 可直接用）
+- 仓库根：`<仓库根>`（已 `npm install`，`node_modules` 可直接用）
 - 包：
   - `packages/protocol`（**已完成，禁止修改**）—— 前后端共享协议
   - `packages/stage-backend`（本次实现）—— 独立后端进程

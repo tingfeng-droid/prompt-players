@@ -82,7 +82,7 @@ export async function createTray(options: CreateTrayOptions): Promise<TrayHandle
     tray = await TrayIcon.new({
       id: options.id ?? 'dsh-stage-tray',
       menu,
-      tooltip: options.tooltip ?? 'DSH 剧场舞台（Ctrl+Alt+Shift+P 清场）',
+      tooltip: options.tooltip ?? 'Prompt Players（Ctrl+Alt+Shift+P 清场）',
       ...(icon ? { icon } : {}),
     });
 

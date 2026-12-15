@@ -59,6 +59,20 @@ export async function registerPanicHotkey(
   let activeChannel: Channel<ShortcutEvent> | null = null;
   let lastError: unknown = null;
 
+  // ⚠️ 先清掉上一次注册（2026-12-14 实测定位）。
+  //
+  // 症状：启动时热键是好的，改一行前端代码触发 vite 整页重载之后，
+  // 右上角就冒出「立即清场」按钮 + "热键注册失败（可能被占用）"提示。
+  // 原因不是被别的软件占了，而是**本进程上一轮注册还挂在 global-hotkey 里**：
+  // 页面重载只重建了 JS 侧，Rust 侧那张快捷键表没动，
+  // 第二次 register 同一组合直接报 already registered。
+  // 插件提供了 unregister_all，这里先清一遍；清不掉（隔离/权限）也不影响继续试。
+  try {
+    await invoke('plugin:global-shortcut|unregister_all');
+  } catch {
+    /* 没有可清的或插件不让清，都不致命 */
+  }
+
   for (let i = 0; i < plan.attempts.length; i += 1) {
     const acc = plan.attempts[i];
     const pluginAcc = toPluginAccelerator(acc);

@@ -209,9 +209,30 @@ export function mountPanicButton(onPanic: () => void): () => void {
   });
   root.appendChild(btn);
 
-  return () => {
+  // ⚠️ 自动隐藏（2026-12-14 用户要求："这个按钮不能隐藏吗？"）。
+  //
+  // 这个按钮只是热键彻底不可用时的救命入口，不该长期钉在屏幕右上角：
+  // 常驻会一直占着一块可点区域（穿透会被它顶掉），也挡视野。
+  // 挂 14 秒后淡出移除；期间用户点一次就立刻清场，按钮随之消失。
+  let hideTimer: ReturnType<typeof setTimeout> | null = null;
+  const removeSelf = () => {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
     if (btn.parentNode) btn.parentNode.removeChild(btn);
   };
+  btn.addEventListener('click', () => {
+    // 点过就完成任务了，别再赖在屏幕上。
+    setTimeout(removeSelf, 400);
+  });
+  hideTimer = setTimeout(() => {
+    btn.style.transition = 'opacity 600ms ease';
+    btn.style.opacity = '0';
+    setTimeout(removeSelf, 700);
+  }, 14000);
+
+  return removeSelf;
 }
 
 /**
